@@ -51,6 +51,8 @@ class ConsultorController extends Controller
             }
             else
             {
+                $cod_vend = DB::table('so_consultores')->select('codigo')->where('id', $request['idx'])->get();
+                $cod_vend = $cod_vend[0]->codigo;
                 DB::table('so_consultores')
                     ->where('id', $request['idx'])
                     ->update([
@@ -60,7 +62,14 @@ class ConsultorController extends Controller
                         'apellidos' => strtoupper($request['apellidosx']),
                         'id_cr'     => $request['coord_r']
                     ]);
-
+                if($request['codigox'] != $cod_vend)
+                {
+                    DB::table('so_sellout')
+                    ->where('cod_consultor', $cod_vend)
+                    ->update([
+                        'cod_consultor' => $request['codigox']
+                    ]);
+                }
                 $response=['success'=>true,'mensaje'=>'Registro actualizado satisfactoriamente'];
             }            	
         } 
