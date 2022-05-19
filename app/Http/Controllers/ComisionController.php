@@ -1,0 +1,70 @@
+<?php
+/* 
+ * Creado por Yorian Lara
+ * Sistema de Control Registros Sanitarios y SellOut
+ * R&S 2021
+ */
+namespace App\Http\Controllers;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Validator;
+use App\Http\Traits\traitLog;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Imports\InventarioImport;
+use DB;
+class ComisionController extends Controller
+{
+	use traitLog;
+
+	public function listar(Request $request)
+	{
+		$prod = DB::table('so_products')
+				->selectRaw('so_comisiones.id,cod_solomon,cod_mgta,producto,pvs,pvm,ml,IF(tipo_t ="P",CONCAT(comisiontf, " %"),comisiontf) as comisiontf,IF(tipo_m ="P",CONCAT(comisiontf," %"),comisiontf) as comisionmg')
+				->join('so_comisiones','id_producto','=','so_products.id')				
+				->orderby('id_linea')
+				->orderby('producto')
+				->get();
+		return $prod;
+	}
+
+	
+	public function guardar(Request $request)
+	{
+		$datos=[
+                'cod_solomon'   => $request['cod_sol'],
+                'cod_mgta'  	=> $request['cod_mgt'],
+                'ref_prov'  	=> $request['ref_pro'],
+                'cod_barra'		=> $request['cod_bar'],
+                'id_linea'		=> $request['linea'],
+                'producto'		=> $request['product'],
+                'pvs'			=> $request['pvs'],
+                'pvm'			=> $request['pvm'],
+                'ml'			=> $request['ml'],
+                ];
+		
+		try {
+			if($request['id']==""){
+	        	DB::table('so_products')
+	        		->insert($datos);
+	        	$mensaje="Datos Almacenbados";
+	        	$this->guardarLog(\Session::get('id'),'Creo un Nuevo Producto con con los siguientes datos: '.json_encode($datos),'C');
+
+	        }else{
+
+	        	DB::table('so_products')
+	        		->update($datos)
+	        		->where('id',$request['id']);
+	        	$mensaje="Datos Actualizados";
+	        	$this->guardarLog(\Session::get('id'),'Actualizo un Registro Sanitario con los siguientes datos: '.json_encode($datos),'U');
+	        }	
+			$response = ["success" => true, "mensaje" => $mensaje];		
+		} catch (Exception $e) {
+			$response = ["success" => false, "mensaje" => $ex->getMessage()];
+		}
+			
+		return $response;		
+        
+	}
+
+	
+}

@@ -1,0 +1,218 @@
+@extends('layouts.admin')
+
+@section('content')
+
+<h1 class="mt-4">SellOut</h1>
+<ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item active">SellOut > Configurar > Comisiones</li>
+</ol>
+    <div class="card mb-4">
+        <div class="card-header">
+                <i class="fas fa-dollar-sign"></i>
+                Comisiones                               
+        </div>
+        <div class="card-body">
+            <div class="table-responsive" id="TabDat" >
+                <div class="toolbar">
+                    <!--Here you can write extra buttons/actions for the toolbar-->
+                    <div class="col-xs-3">
+                        
+                    </div>
+                </div>
+                <table 
+                    id="bootstrap-table"
+                    data-show-fullscreen="true"
+                    data-url="{{ url('listcomi')}}"
+                >
+                    <thead>
+                        <tr>
+                            <th data-field="id" data-visible="false">ID</th>
+                            <th data-field="cod_solomon" data-sortable="true">COD SOLOMON</th>
+                            <th data-field="cod_mgta" data-sortable="true">COD MGTA</th>
+                            <th data-field="producto" data-sortable="true">PRODUCTO</th>
+                            <th data-field="pvs" data-sortable="true" class="text-right">PV TF $</th>
+                            <th data-field="pvm" data-sortable="true" class="text-right">PV MG $</th>
+                            <th data-field="ml" data-sortable="true" lass="text-right">ML</th>                        
+                            <th data-field="comisiontf" class="text-right">COM TF</th>                        
+                            <th data-field="comisionmg" class="text-right">COM MG</th>                        
+                            <th data-field="actions" class="td-actions text-center" data-events="operateEvents" data-formatter="operateFormatter">ACCIONES</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
+        </div>
+</div>
+
+<div class="modal" tabindex="-1" id="RegModal" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title text-center" id="titulo"> Agregar Tasa</h1>
+            </div>
+            <form  id="formtasa"  name="formtasa" method="post" action="#">
+                @csrf
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="form-group col-md-2">
+                            <label for="id">Cod Solomon</label>
+                            <input type="text" name="codsol" id="codsol" class="form-control"  placeholder="Cod Solomon" readonly>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="id">Cod Mgta</label>
+                            <input type="text" name="codmgt" id="codmgt" class="form-control"  placeholder="Cod Mgta" readonly>
+                        </div>
+                        <div class="form-group col-md-8">
+                            <label for="id">Producto</label>
+                            <input type="text" name="prod" id="prod"  class="form-control"  placeholder="Producto" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-4">
+                            <label for="id">Presentacion (ML)</label>
+                            <input type="text" name="mlx" id="mlx" style="text-align:right;" class="form-control"  placeholder="Presentacion (ML)" readonly>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="id">Comision Tierra Firme</label>
+                            <input type="text" name="comtf" id="comtf" style="text-align:right;" class="form-control"  placeholder="Comision" required>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="id">Comision Margarita</label>
+                            <input type="text" name="commg" id="commg" style="text-align:right;" class="form-control"  placeholder="Comision" required>
+                            <input type="hidden" name="idx" id="idx">
+                        </div>
+                    </div>                    
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" id="enviar" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>
+                    <button type="button" class="btn btn-danger btn-fill btn-wd btn-finish pull-right" id="cerrar" ><i class="fas fa-times"></i> Cerrar</button>
+                    <div class="clearfix"></div>
+                </div>
+            </form> 
+        </div>
+    </div>
+</div>
+
+@endsection
+
+@section('script')
+<script type="text/javascript">
+
+    var $table = $('#bootstrap-table');
+
+    function operateFormatter(value, row, index) {
+        return [
+                '<div class="table-icons">',
+                    '<a rel="tooltip" title="Editar" class="btn btn-simple btn-warning btn-icon table-action edit" href="javascript:void(0)">',
+                        '<i class="fa fa-edit"></i>',
+                    '</a> ',
+                '</div>',
+        ].join('');
+    }
+
+    function replaceAll(str, find, replace) {
+        var escapedFind=find.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
+        return str.replace(new RegExp(escapedFind, 'g'), replace);
+    }
+
+    $(document).ready(function() {   
+        $('#SellO').addClass('active');
+        $('#SellO').removeClass('collapsed');
+        $('#collapsePages').addClass('show');
+
+        window.operateEvents = {
+            'click .edit': function (e, value, row, index) {
+                $('#titulo').html('Editar Comision');
+                $('#idx').val(row.id);
+                $('#codsol').val(row.cod_solomon);
+                $('#codmgt').val(row.cod_mgta);
+                $('#prod').val(row.producto);
+                $('#mlx').val(row.ml);
+                $('#comtf').val(row.comisiontf);
+                $('#commg').val(row.comisionmg);
+                $('#RegModal').modal({backdrop: 'static', keyboard: false});
+            }
+        };
+
+        $table.bootstrapTable({
+            toolbar: ".toolbar",
+            search: true,
+            showDetails: true,
+            pagination: true,
+            pageSize: 7,
+            clickToSelect: false,
+            pageList: [7,14,25,50,100],
+            formatShowingRows: function(pageFrom, pageTo, totalRows){
+                //do nothing here, we don't want to show the text "showing x of y from..."
+                return "Registros: " + pageFrom + " al " + pageTo + " de " + totalRows  ;
+            },
+            formatRecordsPerPage: function(pageNumber){
+                return " en " + pageNumber + " filas visibles";
+            }
+        });
+
+        $(window).resize(function () {
+            $table.bootstrapTable('resetView');
+        });
+
+        $('#cerrar').click(function(){
+            $('#formtasa')[0].reset();
+            $('#RegModal').modal('hide');
+        });
+
+        $('#agregar').click(function(){
+            $('#titulo').html('Agregar Tasa');
+            $('#RegModal').modal({backdrop: 'static', keyboard: false});
+        });
+
+
+        $('#formtasa').submit(function(e){
+            e.preventDefault();
+            $("#enviar").html("");
+            $("#enviar").html('<i class="fas fa-paper-plane"></i> Enviando');
+            $("#enviar").attr("disabled",true);
+            var idx=$('#idx').val();
+            $.ajax({ 
+                type: 'post', 
+                //dataType: 'json', 
+                url: "{{url('tasaadd')}}", 
+                data: $('#formtasa').serialize(),
+                async: true, 
+                success: function (data1) {  
+                    //console.log(data1);                  
+                    if(data1.success)
+                    {                       
+                        swal.fire({
+                            title: (idx=='')?"Agregar":"Editar",
+                            text: data1.mensaje,
+                            icon: "success"
+                        }).then(function() {
+                            //window.location = "cuentas";
+                            $("#enviar").html('<i class="fas fa-save"></i> Guardar');
+                            $("#enviar").attr("disabled",false);
+                            $("#cerrar").trigger("click");
+                            $table.bootstrapTable('refresh');
+                        });
+                    }
+                    else
+                    {
+                        //console.log(data1);
+                        swal.fire({
+                            title: (idx=="")?"Agregar":"Editar",
+                            text: data1.mensaje,
+                            icon: "error"
+                        });
+                    }
+                }, 
+                error: function(mensaje) {
+                    console.log(mensaje);
+                    swal.fire({
+                            title: (idx=="")?"Agregar":"Editar",
+                            text: "Ocurrio un error durante el almacenamiento de datos",
+                            icon: "error"
+                        });
+                }
+            });
+        });
+    });
+</script>
+@endsection
