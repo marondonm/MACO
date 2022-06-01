@@ -55,7 +55,7 @@
                 >
                     <thead>
                         <tr>
-                            <th data-field="id" data-visible="false">ID</th>
+                            <th data-field="id" >ID</th>
                             <th data-field="cod_solomon" data-sortable="true">COD SOLOMON</th>
                             <th data-field="cod_mgta" data-sortable="true">COD MGTA</th>
                             <th data-field="ref_prov" data-sortable="true">REF PROV</th>

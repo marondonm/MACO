@@ -87,13 +87,13 @@ class SellOutController extends Controller
 
                         DB::table('so_sellout')
                             ->updateOrInsert([
-                                'id_producto'   => $id_p,
-                                'pvs'           => $row[7],                            
+                                'id_producto'   => $id_p,                            
                                 'cod_tienda'    => $cod_tienda,
                                 'cod_consultor' => $cod_consultor,
                                 'fecha'         => $this->fecha($mes_anio)
                             ],
                             [
+                                'pvs'           => $row[7],
                                 'und_vendidas'  => $row[9],
                                 'bs_vendidos'   => $row[10],
                                 'valor_und'     => $row[11],
@@ -394,7 +394,8 @@ class SellOutController extends Controller
     {
         $opx        = (isset($request['opc']))?$request['opc']:'';
         $registros  = $this->com_pto_cons($opx);
-        return Excel::download(new ComPtoConsExports($registros), 'Comision x Pto de Venta y Consultor.xlsx');
+        $fecha      = date('Y-m-d_His');
+        return Excel::download(new ComPtoConsExports($registros), 'Comision x Pto de Venta y Consultor_'.$fecha.'.xlsx');
     }
 
     public function vtas_x_marca_xls(Request $request)
