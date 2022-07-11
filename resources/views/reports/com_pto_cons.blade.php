@@ -296,16 +296,18 @@
             {
                 $detail.html('<p class="text-center"><b>Cargando Data, epere por favor...</b></p>');
                 urls='{{url('vtas_consultor_tienda')}}' + $('#opc').val() + '&cod_tienda=' + row.codigo;
-                
+                console.log(urls);
                 $.get(urls)
                 .done(function(res){
                     if(res.success){
                         $detail.html('<table class="table table-hover table-sm"></table>').find('table').bootstrapTable({
                             columns: [
+                                {field: 'cod_consultor',title: 'Codigo)',visible:false}, 
                                 {field: 'consultor',title: 'Consultor(a)'}, 
                                 {field: 'und_vendidas',title: 'Und. Vendidas',align:'right'},
                                 {field: 's_vendidos',title: '$ Vendidos',align:'right'},
-                                {field: 'porcentaje',title: '% Venta Gral.',align:'right'}
+                                {field: 'porcentaje',title: '% Venta Gral.',align:'right'},
+                                {field: 'datos',title: 'Detalle',align:'center'}
                                     ],
                             data:res.data
                         });

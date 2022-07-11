@@ -39,21 +39,29 @@ class TiendaController extends Controller
                     ->insert([
                         'codigo'    => $request['codigox'],
                         'tienda'    => strtoupper($request['tiendax']),
-                        'id_cadena'      => $request['cadena'],
-                        'id_region'      => $request['region']
+                        'id_cadena' => $request['cadena'],
+                        'id_region' => $request['region']
                         ]);
 
                 $response=['success'=>true,'mensaje'=>'Registro guardado satisfactoriamente'];
             }
             else
             {
+                $old_dat = DB::table('so_tiendas')->where('id', $request['idx'])->get();
+
                 DB::table('so_tiendas')
                     ->where('id', $request['idx'])
                     ->update([
                         'codigo'    => $request['codigox'],
                         'tienda'    => strtoupper($request['tiendax']),
-                        'id_cadena'      => $request['cadena'],
-                        'id_region'      => $request['region']
+                        'id_cadena' => $request['cadena'],
+                        'id_region' => $request['region']
+                    ]);
+
+                DB::table('so_sellout')
+                    ->where('cod_tienda', $old_dat[0]->codigo)
+                    ->update([ 
+                        'cod_tienda' => $request['codigox'] 
                     ]);
 
                 $response=['success'=>true,'mensaje'=>'Registro actualizado satisfactoriamente'];

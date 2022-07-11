@@ -119,6 +119,24 @@ class SellOutController extends Controller
         return $mensaje;
     }
 
+    public function sellout_consultor(Request $request)
+    {
+        $f   = explode(".", $request->f);
+        $cod = $request->cod;
+        $res=DB::table('so_sellout')
+            ->selectRaw("so_sellout.id, so_products.producto ,und_vendidas, s_vendidos,tienda,CONCAT(apellidos,' ',nombres) as consultor")
+            ->leftjoin('so_consultores','so_consultores.codigo','=','cod_consultor')
+            ->leftjoin('so_tiendas','so_tiendas.codigo','=','cod_tienda')
+            ->leftjoin('so_products','so_products.id','=','id_producto')
+            ->whereBetween('fecha',[$f[0],$f[1]])
+            ->where('cod_consultor',$cod)
+            ->orderBy('tienda','asc')
+            ->orderBy('producto','asc')
+            ->orderBy('fecha','asc')
+            ->get();
+        return view('sellout',compact('res'));
+    }
+
     public function listar(Request $request)
     {
         if(isset($request['fecha'])){
@@ -187,8 +205,19 @@ class SellOutController extends Controller
         $opc = (isset($request['opc']))?$request['opc']:1;
         $dato   = $this->fecha_porcen($opc);
         try {
+            
+            $class = " class='btn btn-success' ";
+            $range = str_replace('fecha', '', $dato['where']);
+            $range = str_replace('between', '', $range);
+            $range = str_replace('and', '.', $range);
+            $range = str_replace("'", "", $range);
+            $range = str_replace(" ", "", $range);
+            $blank = ' target="_blank"';
+
+            $href = ', concat("<a '.$class.'href=","sellout_consultor?cod=",cod_consultor,"&f='.$range.'"," target=", "_blank",">prueba</a>") AS datos';
+
             $res=DB::table('so_sellout')
-                ->selectRaw("CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'])
+                ->selectRaw("cod_consultor,CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'].$href)
                 ->join('so_consultores','so_consultores.codigo','=','cod_consultor')
                 ->whereRaw($dato['where'])
                 ->where('cod_tienda',$request['cod_tienda'])
