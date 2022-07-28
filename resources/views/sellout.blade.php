@@ -7,28 +7,23 @@
     <li class="breadcrumb-item active">SellOut > Venta del Consultor(a)</li>
 </ol>
     <div class="card mb-4">
-        <div class="card-header">
+        <div class="card-header" id="titulo">
                 <i class="fas fa-user"></i>
                 {{ $res[0]->consultor }}                               
         </div>
         <div class="card-body">
             <div class="table-responsive" id="TabDat" >
-                <div class="toolbar">
-                    <!--Here you can write extra buttons/actions for the toolbar-->
-                    <div class="col-xs-3">
-                        <button type="button" class="btn btn-wd btn-info btn-magnify" id="agregar">
-                            <span class="btn-label">
-                                <i class="fas fa-plus"></i>
-                            </span>
-                            Crear Tienda
-                        </button>
-                    </div>
+               <div class="toolbar">
+                    <a class="btn btn-success" id="exporta" href="{{url('com_pto_cons')}}"><i class="fa fa-arrow-left"></i> Volver</a>
                 </div>
                 <table id="bootstrap-table" data-show-fullscreen="true">
                     <thead>
                         <tr>
                             <th data-field="id" data-visible="false">ID</th>
+                            <th data-field="cod_solomon" data-sortable="true">SOLOMON</th>
+                            <th data-field="cod_mgta" data-sortable="true">MARGARITA</th>
                             <th data-field="producto" data-sortable="true">PRODUCTO</th>
+                            <th data-field="pvs" data-sortable="true">PV $</th>
                             <th data-field="und_vendidas" data-sortable="true">UND VENDIDAS</th>
                             <th data-field="s_vendidos" data-sortable="true">$ VENDIDOS</th>
                             <th data-field="tienda" data-sortable="true">TIENDA</th>
@@ -38,8 +33,11 @@
                     <tbody>
                         @foreach($res as $r)
                         <tr>
-                            <td>{{$r->id}}</td>
+                            <td>{{$r->id}}</td>                            
+                            <td>{{$r->cod_solomon}}</td>
+                            <td>{{$r->cod_mgta}}</td>
                             <td>{{$r->producto}}</td>
+                            <td>{{$r->pvs}}</td>
                             <td>{{$r->und_vendidas}}</td>
                             <td>{{$r->s_vendidos}}</td>
                             <td>{{$r->tienda}}</td>
@@ -52,6 +50,54 @@
         </div>
 </div>
 
+<div class="modal" tabindex="-1" id="RegModal" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title text-center" id="titulo"> Agregar Consultor(a)</h1>
+            </div>
+            <form  id="formsellout"  name="formsellout" method="post" action="{{ url('guardarset') }}">
+                @csrf
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="form-group col-md-4">
+                            <label for="id">Codigo Solomon</label>
+                            <input type="text" name="codigos" id="codigos" class="form-control" maxlength="10" placeholder="Codigo" readonly>
+                            <input type="hidden" name="idx" id="idx">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="id">Codigo Margarita</label>
+                            <input type="text" name="codigom" id="codigom" class="form-control" maxlength="10" placeholder="Codigo" readonly>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="id">PV $</label>
+                            <input type="number" name="pvs" id="pvs" class="form-control" maxlength="10" step="0.01" placeholder="PV $" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-8">
+                            <label for="departamento">Producto</label>                                 
+                            <input type="text" name="prod" id="prod" class="form-control" readonly>    
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="departamento">U. Vend</label>                                 
+                            <input type="number" name="und_vendidas" id="und_vendidas" class="form-control" required>    
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="id">$ Vendidos</label>
+                            <input type="text" name="s_vendidos" id="s_vendidos" class="form-control" maxlength="10" step="0.01" placeholder="PV $" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" id="enviar" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>
+                    <button type="button" class="btn btn-danger btn-fill btn-wd btn-finish pull-right" id="cerrar" ><i class="fas fa-times"></i> Cerrar</button>
+                    <div class="clearfix"></div>
+                </div>
+            </form> 
+        </div>
+    </div>
+</div>
 
 @endsection
 
@@ -77,6 +123,14 @@
         return (value=="MG")?'Margarita':(value=="TF")?'Tierra Firme':'-';
     }
 
+    function calculo() 
+    {
+        var precio = $('#pvs').val();
+        precio = precio.replace(",",".");
+        var total = $('#und_vendidas').val() * precio;
+        $('#s_vendidos').val(total.toFixed(2));
+    }
+
     $(document).ready(function() {   
         $('#SellO').addClass('active');
         $('#SellO').removeClass('collapsed');
@@ -87,25 +141,27 @@
                 //console.log(row);
                 $('#titulo').html('Editar Tienda');
                 $('#idx').val(row.id);
-                $('#codigox').val(row.codigo);
-                $('#tiendax').val(row.tienda);
-                $("select#region option").each(function(){this.selected = (this.text == row.region);});
-                $("select#cadena option").each(function(){this.selected = (this.text == row.cadena);});
+                $('#codigos').val(row.cod_solomon);
+                $('#codigom').val(row.cod_mgta);
+                $('#prod').val(row.producto);
+                $('#pvs').val(row.pvs);
+                $('#und_vendidas').val(row.und_vendidas);
+                $('#s_vendidos').val(row.s_vendidos);
                 $('#RegModal').modal({backdrop: 'static', keyboard: false});
             },
             'click .remove': function (e, value, row, index) {
                 //console.log(row);
                 swal.fire({
                     title: 'Seguro de eliminar este registro?',
-                    html:
+                    html:'<b>' + $('#titulo').html() + '<b><br>' +
                         '<b>'+ row.producto + " | " + row.tienda + '</b>' +
                         '<br> ' +
-                        'esta accion no se puede reversar',
+                        '<span class="text-danger">esta accion no se puede reversar</span>',
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonText: 'Si, eliminalo!',
                     cancelButtonText: 'No, mantenlo',
-                    confirmButtonClass: "btn btn-success ",
+                    confirmButtonClass: "btn btn-success mr-1",
                     cancelButtonClass: "btn btn-danger",
                     buttonsStyling: false
                 }).then(function(result) {  
@@ -113,18 +169,18 @@
                         var csrf_token=$("input[name=_token]").val();
                         var parametros = {
                             "_token": csrf_token,
-                            "id" : row.id
+                            "id" : row.id,
+                            "opc": 1
                         };
                         //console.log(parametros);
                         $.ajax({
                             data:  parametros,//parametros, //datos que se envian a traves de ajax
-                            url:  "{{url('tiendasdel')}}", //archivo que recibe la peticion
+                            url:  "{{url('sellout_change')}}", //archivo que recibe la peticion
                             type: 'post', //método de envio
                             async: true,
                             success:  function (response) { //una vez que el archivo recibe el request lo procesa y lo devuelve
                                 if (response.success)
                                 {
-                                    $("#mensaje").html("");
                                     $table.bootstrapTable('remove', {
                                         field: 'id',
                                         values: [row.id]
@@ -139,12 +195,24 @@
                                 }
                                 else
                                 {
-                                    $("#mensaje").html(response.mensaje);
+                                   swal.fire({
+                                        title: 'Error',
+                                        text: response.mensaje,
+                                        icon: 'error',
+                                        confirmButtonClass: "btn btn-info btn-fill",
+                                        buttonsStyling: false
+                                    })
                                 }   
                             },
                             error: function(mensaje) {
                                 console.log(mensaje);
-                                $("#mensaje").html("Ocurrio un error");
+                                swal.fire({
+                                        title: 'Error',
+                                        text: 'Ocurrio un error',
+                                        icon: 'error',
+                                        confirmButtonClass: "btn btn-info btn-fill",
+                                        buttonsStyling: false
+                                    })
                             }
                         });   
                     } else if (result.dismiss === 'cancel') {
@@ -182,87 +250,53 @@
         });
 
         $('#cerrar').click(function(){
-            $('#formtienda')[0].reset();
+            $('#formsellout')[0].reset();
             $('#idx').val('');
             $('#RegModal').modal('hide');
         });
 
-        $('#agregar').click(function(){
-            $('#titulo').html('Agregar Tienda');
-            $('#RegModal').modal({backdrop: 'static', keyboard: false});
+
+        $('#pvs').change(function(){
+            calculo();
         });
 
-        $('#codigox').blur(function(){
-            var codx=$('#codigox').val();
-            if(codx==""){return;}
-            $.ajax({ 
-                type: 'get', 
-                //dataType: 'json', 
-                url: "{{url('tiendafind')}}", 
-                data: {codigo:codx},
-                async: true, 
-                success: function (data1) {  
-                    //console.log(data1);                  
-                    if(data1 > 0)
-                    {                       
-                        swal.fire({
-                            title: "CODIGO",
-                            text: 'Este codigo ya ha sido asignado, verifique por favor!!!',
-                            icon: "error"
-                        }).then(function() {
-                            $('#codigox').val('').delay(3000).focus();
-                            //$('#codigox').focus();
-                        });
-                    }
-                }, 
-                error: function(mensaje) {
-                    console.log(mensaje);
-                    swal.fire({
-                            title: "Codigo",
-                            text: "Ocurrio un error durante el proceso de datos",
-                            icon: "error"
-                        });
-                }
-            });
+        $('#und_vendidas').change(function(){
+            calculo();
         });
 
-        $('#formtienda').submit(function(e){
+        $('#formsellout').submit(function(e){
             e.preventDefault();
             $("#enviar").html("");
             $("#enviar").html('<i class="fas fa-paper-plane"></i> Enviando');
             $("#enviar").attr("disabled",true);
-            var idx = $('#idx').val();
             $.ajax({ 
                 type: 'post',  
-                url: "{{url('tiendasadd')}}", 
-                data: $('#formtienda').serialize(),
+                url: "{{url('sellout_change')}}", 
+                data: $('#formsellout').serialize() + '&opc=2',
                 async: true, 
                 success: function (data1) 
                 {                   
                     if(data1.success)
                     {                       
                         swal.fire({
-                            title: (idx=='')?"Agregar":"Editar",
+                            title: "Editar",
                             text: data1.mensaje,
                             icon: "success"
-                        }).then(function() {
-                            //window.location = "cuentas";
-                            $("#enviar").html('<i class="fas fa-save"></i> Guardar');
-                            $("#enviar").attr("disabled",false);
-                            $("#cerrar").trigger("click");
-                            $table.bootstrapTable('refresh');
+                        }).then(function() {                            
+                            location.reload();
                         });
                     }
                     else
                     {
                         swal.fire({
-                            title: (idx=="")?"Agregar":"Editar",
+                            title: "Editar",
                             text: data1.mensaje,
                             icon: "error"
                         });
                     }
                 }, 
                 error: function(mensaje) {
+                    console.log(mensaje);
                     swal.fire({
                             title: (idx=="")?"Agregar":"Editar",
                             text: "Ocurrio un error durante el almacenamiento de datos",

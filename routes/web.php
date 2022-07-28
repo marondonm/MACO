@@ -88,6 +88,7 @@ Route::get('dat_vtas_marca','SellOutController@vtas_marca');
 Route::get('dat_vtas_marca_detalle','SellOutController@vtas_marca_detalle');
 Route::get('vtas_x_marca_xls','SellOutController@vtas_x_marca_xls');
 Route::get('sellout_consultor','SellOutController@sellout_consultor');
+Route::post('sellout_change','SellOutController@sellout_change');
 
 Route::get('vtas_tiendas_marca','SellOutController@view_VtasTiendasMarcas');
 Route::get('dat_vtas_tienda_marca','SellOutController@vtas_tienda_marca');

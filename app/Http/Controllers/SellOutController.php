@@ -124,7 +124,7 @@ class SellOutController extends Controller
         $f   = explode(".", $request->f);
         $cod = $request->cod;
         $res=DB::table('so_sellout')
-            ->selectRaw("so_sellout.id, so_products.producto ,und_vendidas, s_vendidos,tienda,CONCAT(apellidos,' ',nombres) as consultor")
+            ->selectRaw("so_sellout.id, so_products.cod_solomon, so_products.cod_mgta, so_products.producto ,und_vendidas, so_sellout.pvs, s_vendidos,tienda,CONCAT(apellidos,' ',nombres) as consultor")
             ->leftjoin('so_consultores','so_consultores.codigo','=','cod_consultor')
             ->leftjoin('so_tiendas','so_tiendas.codigo','=','cod_tienda')
             ->leftjoin('so_products','so_products.id','=','id_producto')
@@ -135,6 +135,37 @@ class SellOutController extends Controller
             ->orderBy('fecha','asc')
             ->get();
         return view('sellout',compact('res'));
+    }
+
+    public function sellout_change(Request $request)
+    {
+        try {
+            if($request->opc==1) //Elimina
+            {
+                DB::table('so_sellout')
+                    ->where('id', $request->id)
+                    ->delete();
+                $msg = "Dato Eliminado con exito";
+            }
+            elseif($request->opc==2) //Editar
+            {
+                DB::table('so_sellout')
+                    ->where('id', $request->idx)
+                    ->update([
+                        'pvs' => $request->pvs,
+                        'und_vendidas' => $request->und_vendidas,
+                        's_vendidos' => $request->s_vendidos
+                    ]);  
+                $msg = "Dato Actualizado con exito";
+            }
+            $success = true;
+        } catch (\Exception $e) {
+            $success = false;
+            $msg = $e->getMessage();
+        }
+
+        return ['success' => $success,'mensaje' => $msg];
+        
     }
 
     public function listar(Request $request)
@@ -214,7 +245,7 @@ class SellOutController extends Controller
             $range = str_replace(" ", "", $range);
             $blank = ' target="_blank"';
 
-            $href = ', concat("<a '.$class.'href=","sellout_consultor?cod=",cod_consultor,"&f='.$range.'"," target=", "_blank",">prueba</a>") AS datos';
+            $href = ', concat("<a '.$class.'href=","sellout_consultor?cod=",cod_consultor,"&f='.$range.'",">Editar</a>") AS datos';
 
             $res=DB::table('so_sellout')
                 ->selectRaw("cod_consultor,CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'].$href)
