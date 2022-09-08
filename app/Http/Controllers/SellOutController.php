@@ -98,16 +98,17 @@ class SellOutController extends Controller
                                 'bs_vendidos'   => $row[10],
                                 'valor_und'     => $row[11],
                                 'total_pagar'   => $row[12],
-                                'monto_bs'      => $row[13],
+                                'monto_bs'      => (isset($row[13]))?$row[13]:0,
                                 's_vendidos'    => floatval($row[9]) * floatval($row[7]), //$row[14],
                                 'inventario'    => (isset($row[15]))?$row[15]:0
                             ]);
                         $con_c += intval($row[9]);
                     } 
-                    catch (Exception $ex) 
+                    catch (Exception $e) 
                     {
+                        $linea=json_encode($row);
                         $error      = 1;
-                        $msg_e[]    = $ex->getMessage();
+                        $msg_e[]    = $e->getMessage()." ".$linea;
                     }
                 }
             }

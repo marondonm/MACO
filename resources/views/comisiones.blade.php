@@ -30,8 +30,6 @@
                             <th data-field="cod_solomon" data-sortable="true">COD SOLOMON</th>
                             <th data-field="cod_mgta" data-sortable="true">COD MGTA</th>
                             <th data-field="producto" data-sortable="true">PRODUCTO</th>
-                            <th data-field="pvs" data-sortable="true" class="text-right">PV TF $</th>
-                            <th data-field="pvm" data-sortable="true" class="text-right">PV MG $</th>
                             <th data-field="ml" data-sortable="true" lass="text-right">ML</th>                        
                             <th data-field="comisiontf" class="text-right">COM TF</th>                        
                             <th data-field="comisionmg" class="text-right">COM MG</th>                        

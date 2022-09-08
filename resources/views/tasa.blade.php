@@ -57,7 +57,14 @@
                             <input type="number" name="tasax" id="tasax" style="text-align:right;" class="form-control" step="0.01" placeholder="Tasa $" required>
                             <input type="hidden" name="idx" id="idx">
                         </div>
-                    </div>                    
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-12">
+                            <label for="id">Fecha</label>
+                            <input type="date" name="fecha2" id="tasax" style="text-align:right;" class="form-control" step="0.01" placeholder="Tasa $" required>
+                            <input type="hidden" name="idx" id="idx">
+                        </div>
+                    </div> 
                 </div>
                 <div class="modal-footer">
                     <button type="submit" id="enviar" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>

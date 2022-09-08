@@ -19,7 +19,7 @@ class ComisionController extends Controller
 	public function listar(Request $request)
 	{
 		$prod = DB::table('so_products')
-				->selectRaw('so_comisiones.id,cod_solomon,cod_mgta,producto,pvs,pvm,ml,IF(tipo_t ="P",CONCAT(comisiontf, " %"),comisiontf) as comisiontf,IF(tipo_m ="P",CONCAT(comisiontf," %"),comisiontf) as comisionmg')
+				->selectRaw('so_comisiones.id,cod_solomon,cod_mgta,producto,ml,IF(tipo_t ="P",CONCAT(comisiontf, " %"),comisiontf) as comisiontf,IF(tipo_m ="P",CONCAT(comisiontf," %"),comisiontf) as comisionmg')
 				->join('so_comisiones','id_producto','=','so_products.id')				
 				->orderby('id_linea')
 				->orderby('producto')
