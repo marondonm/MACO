@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('login', function () {
+Route::get('/login', function () {
     return view('acceso');
 });
 
@@ -27,26 +27,26 @@ Route::get('grupos', function () {
 });
 
 
-Route::get('registros', 'RegSanController@datosreg');
-Route::get('listarreg', 'RegSanController@listarreg');
-Route::get('listreg', 'RegSanController@listar');
-Route::get('listareg', 'RegSanController@listarajax');
-Route::get('datosreg', 'RegSanController@datosreg');
-Route::get('marcas', 'RegSanController@marcas');
+Route::get('/registros', 'RegSanController@datosreg');
+Route::get('/listarreg', 'RegSanController@listarreg');
+Route::get('/listreg', 'RegSanController@listar');
+Route::get('/listareg', 'RegSanController@listarajax');
+Route::get('/datosreg', 'RegSanController@datosreg');
+Route::get('/marcas', 'RegSanController@marcas');
 //Route::post('guardareg', [RegSanController::class, 'guardar']);
-Route::post('guardareg', 'RegSanController@guardar');
-Route::post('borrareg', 'RegSanController@borrar');
-Route::get('listdir', 'RegSanController@listfiles');
-Route::get('exportar', 'RegSanController@exportexcel');
-Route::post('importar', 'RegSanController@carga_mass');
-Route::get('cargamass', function () {
+Route::post('/guardareg', 'RegSanController@guardar');
+Route::post('/borrareg', 'RegSanController@borrar');
+Route::get('/listdir', 'RegSanController@listfiles');
+Route::get('/exportar', 'RegSanController@exportexcel');
+Route::post('/importar', 'RegSanController@carga_mass');
+Route::get('/cargamass', function () {
      return view('loadregsan');
 });
 
-Route::get('listarset', 'SetsController@listarset')->name('listarset');
-Route::post('guardarset', 'SetsController@guardarset');
-Route::post('delset', 'SetsController@delset');
-Route::get('listset', 'SetsController@verset');
+Route::get('/listarset', 'SetsController@listarset')->name('listarset');
+Route::post('/guardarset', 'SetsController@guardarset');
+Route::post('/delset', 'SetsController@delset');
+Route::get('/listset', 'SetsController@verset');
 Route::get('/download/{xfile}','RegSanController@downloadFile');
 
 Route::get('listarmarc', 'MarcasController@listar')->name('listarmarc');

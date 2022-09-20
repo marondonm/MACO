@@ -48,6 +48,7 @@ class ComisionController extends Controller
 	        		->insert($datos);
 	        	$mensaje="Datos Almacenbados";
 	        	$this->guardarLog(\Session::get('id'),'Creo un Nuevo Producto con con los siguientes datos: '.json_encode($datos),'C');
+				
 
 	        }else{
 
@@ -66,5 +67,18 @@ class ComisionController extends Controller
         
 	}
 
+	public function calculo_comision(Request $request)
+	{
+		try {
+			
+			DB::select('call calculo_comision(?,?)',[$request->mes,$request->anio]);
+
+			$response = ["success" => true, "mensaje" => 'Comisiones calculadas con exito'];		
+		} catch (Exception $e) {
+			$response = ["success" => false, "mensaje" => $ex->getMessage()];
+		}
+			
+		return $response;
+	}
 	
 }

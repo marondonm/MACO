@@ -50,12 +50,35 @@
                 @endif
             @endforeach
         @endif
-        <form method="post" action="{{url('cargar')}}" enctype="multipart/form-data">
+        <form method="post" action="{{url('cargar')}}" enctype="multipart/form-data" id="sellout">
         @csrf
         <input id="excel" name="excel[]" type="file" required="required" multiple>
         <br><br>
         <button type="submit" value="Enviar" class="btn btn-success" id="enviar" ><i class="fas fa-paper-plane"></i> Enviar</button>
     </form>
+    </div>
+</div>
+
+<div class="modal" tabindex="-1" role="dialog" id="espera">
+    <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+        <div class="modal-content">
+            <div class="modal-header">                
+            </div>
+            <div class="modal-body">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-md-8">
+                            Por favor espere
+                        </div>
+                        <div class="col-md-4 text-center"> 
+                            <i class='fa fa-spin fa-hourglass'></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">                
+            </div>
+        </div>
     </div>
 </div>
 
@@ -112,13 +135,19 @@
             }
         });
 
-        $('#enviar').click(function(e){
+        
+        $('#sellout').submit(function( event ) {
             var fileInput = $.trim($('#excel').val());            
-            if (fileInput && fileInput !== '') 
-            {      
-                $('#enviar').attr('disabled',true);   
-            }            
+            if (!fileInput || fileInput == '') 
+            {
+                event.preventDefault();
+                return;                
+            }
+            $('#enviar').attr('disabled',true);   
+            $('#espera').modal({backdrop: 'static', keyboard: false});
+            $('#espera').modal('show');
         });
+
 
 });
 </script>

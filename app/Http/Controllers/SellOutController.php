@@ -25,6 +25,7 @@ class SellOutController extends Controller
     {
 
         //ini_set('memory_limit', '-1');
+        
         $respuesta = [];
         foreach($request->file('excel') as $file)
         {    
@@ -548,12 +549,15 @@ class SellOutController extends Controller
     {
         $dato=$this->fecha_porcen($opc);
 
-        $res=DB::table('so_sellout')
-            ->selectRaw("tienda,CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'])
+        $cadena = "tienda,CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'];
+        $cadena .= ",ROUND(SUM(comision_s),2) AS comision_s,tasa_s,ROUND(SUM(comision),2) as comision_bs";
+
+        $res = DB::table('so_sellout')
+            ->selectRaw($cadena)
             ->join('so_consultores','so_consultores.codigo','=','cod_consultor')
             ->join('so_tiendas','so_tiendas.codigo','=','cod_tienda')
             ->whereRaw($dato['where'])
-            ->groupBy('cod_consultor','tienda','apellidos','nombres')
+            ->groupBy('cod_consultor','tienda','apellidos','nombres','tasa_s')
             ->orderBy('tienda','asc')
             ->orderBy('s_vendidos','desc')
             ->orderBy('consultor','asc')

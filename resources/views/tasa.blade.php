@@ -61,7 +61,7 @@
                     <div class="row">
                         <div class="form-group col-md-12">
                             <label for="id">Fecha</label>
-                            <input type="date" name="fecha2" id="tasax" style="text-align:right;" class="form-control" step="0.01" placeholder="Tasa $" required>
+                            <input type="date" name="fecha2" id="tasax" style="text-align:right;" class="form-control" placeholder="Fecha" data-date-format="mm-yyyy" required>
                             <input type="hidden" name="idx" id="idx">
                         </div>
                     </div> 
