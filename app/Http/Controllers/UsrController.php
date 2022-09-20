@@ -36,7 +36,9 @@ class UsrController extends Controller
                         ['id_status','=',1],
                             ])
                     ->get();
-        //dd($user);
+        
+        if(count($user)==0) return \Redirect::to('login');
+
         if (Hash::check(trim($request['clave']), $user[0]->clave)) 
         {
             $ape    = explode(" ",$user[0]->apellidos);

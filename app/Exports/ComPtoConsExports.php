@@ -22,7 +22,10 @@ class ComPtoConsExports implements FromCollection,WithHeadings
             'CONSULTOR',
             'UND VENDIDAS',
             '$ VENDIDOS',
-            '% DE VENTA'
+            '% DE VENTA',
+            'COMISION $',
+            'TASA $',
+            'COMISION BS'
         ];
     }
 
