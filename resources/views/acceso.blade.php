@@ -51,7 +51,7 @@
                 <footer class="py-4 bg-light mt-auto">
                     <div class="container-fluid">
                         <div class="d-flex align-items-center justify-content-between small">
-                            <div class="text-muted">Copyright &copy; 2020 - {{ date("Y") }}
+                            <div class="text-muted">Copyright &copy; 2021 - {{ date("Y") }}
                             </div>
                             <div>
                                 Desarrollado por <a href="mailto:yorianlara@gmail.com"> Yorian Lara</a>

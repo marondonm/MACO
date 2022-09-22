@@ -39,7 +39,7 @@ Route::post('/guardareg', 'RegSanController@guardar');
 Route::post('/borrareg', 'RegSanController@borrar');
 Route::get('/listdir', 'RegSanController@listfiles');
 Route::get('/exportar', 'RegSanController@exportexcel');
-Route::post(/'importar', 'RegSanController@carga_mass');
+Route::post('/importar', 'RegSanController@carga_mass');
 Route::get('/cargamass', function () {
      return view('loadregsan');
 });
