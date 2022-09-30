@@ -25,6 +25,7 @@ class SellOutController extends Controller
     {
 
         //ini_set('memory_limit', '-1');
+        ini_set('max_execution_time', '300');
         
         $respuesta = [];
         foreach($request->file('excel') as $file)
@@ -86,14 +87,14 @@ class SellOutController extends Controller
                             'ml'            => $row[8]
                         ]);
 
-                        DB::table('so_sellout')
-                            ->updateOrInsert([
-                                'id_producto'   => $id_p,                            
-                                'cod_tienda'    => $cod_tienda,
-                                'cod_consultor' => $cod_consultor,
-                                'fecha'         => $this->fecha($mes_anio)
-                            ],
-                            [
+                        //if($id_p == 1296 || $id_p == 1284) dd($cod_consultor);
+                        $data_busca  =  [
+                                            'id_producto'   => $id_p,                            
+                                            'cod_tienda'    => $cod_tienda,
+                                            'cod_consultor' => $cod_consultor,
+                                            'fecha'         => $this->fecha($mes_anio)
+                                        ];
+                        $data_insert = [
                                 'pvs'           => $row[7],
                                 'und_vendidas'  => $row[9],
                                 'bs_vendidos'   => $row[10],
@@ -102,12 +103,15 @@ class SellOutController extends Controller
                                 'monto_bs'      => (isset($row[13]))?$row[13]:0,
                                 's_vendidos'    => floatval($row[9]) * floatval($row[7]), //$row[14],
                                 'inventario'    => (isset($row[15]))?$row[15]:0
-                            ]);
+                            ];
+
+                        DB::table('so_sellout')->updateOrInsert($data_busca,$data_insert);                        
+
                         $con_c += intval($row[9]);
                     } 
                     catch (Exception $e) 
                     {
-                        $linea=json_encode($row);
+                        $linea      = json_encode($row);
                         $error      = 1;
                         $msg_e[]    = $e->getMessage()." ".$linea;
                     }
@@ -550,7 +554,7 @@ class SellOutController extends Controller
         $dato=$this->fecha_porcen($opc);
 
         $cadena = "tienda,CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'];
-        $cadena .= ",ROUND(SUM(comision_s),2) AS comision_s,tasa_s,ROUND(SUM(comision),2) as comision_bs";
+        $cadena .= ",IFNULL(ROUND(SUM(comision_s),2),0) AS comision_s,IFNULL(tasa_s,0),IFNULL(ROUND(SUM(comision),2),0) as comision_bs";
 
         $res = DB::table('so_sellout')
             ->selectRaw($cadena)
