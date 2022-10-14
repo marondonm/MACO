@@ -14,7 +14,7 @@
         <div class="card-body">
             <div class="table-responsive" id="TabDat" >
                 <div class="toolbar">
-                    <!--Here you can write extra buttons/actions for the toolbar-->
+                    <button class="btn btn-success" id="calc_comision">Calcular Comisiones</button>
                     <div class="col-xs-3">
                         
                     </div>
@@ -86,6 +86,51 @@
                     <div class="clearfix"></div>
                 </div>
             </form> 
+        </div>
+    </div>
+</div>
+
+<div class="modal" tabindex="-1" id="ComisionModal" role="dialog">
+    <div class="modal-dialog " role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title text-center" id="titulo"> Agregar Tasa</h1>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col col-md-6">
+                        @csrf
+                        <label for="selrango">Mes</label>
+                        <select name="mes_d" id="mes_d" required class="form-control">
+                            <option value="01">Enero</option>
+                            <option value="02">Febrero</option>
+                            <option value="03">Marzo</option>
+                            <option value="04">Abril</option>
+                            <option value="05">Mayo</option>
+                            <option value="06">Junio</option>
+                            <option value="07">Julio</option>
+                            <option value="08">Agosto</option>
+                            <option value="09">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="11">Diciembre</option>
+                        </select>
+                    </div>
+                    <div class="col col-md-6">
+                        <label for="selrango">Año</label>
+                        <select name="anio_d" id="anio_d" required class="form-control">
+                            @foreach ($anios as $anio)
+                                <option value="{{$anio->anio}}">{{$anio->anio}}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>                   
+            </div>
+            <div class="modal-footer">
+                <button type="submit" id="procesa_comision" class="btn btn-success"><i class="fas fa-cog"></i> Procesar</button>
+                <button type="button" class="btn btn-danger btn-fill btn-wd btn-finish pull-right" id="cerrar_comision" ><i class="fas fa-times"></i> Cerrar</button>
+                <div class="clearfix"></div>
+            </div> 
         </div>
     </div>
 </div>
@@ -162,6 +207,41 @@
             $('#RegModal').modal({backdrop: 'static', keyboard: false});
         });
 
+        $('#calc_comision').click(function(){
+            $('#ComisionModal').modal({backdrop: 'static', keyboard: false});
+        });
+
+        $('#cerrar_comision').click(function(){
+            $('#ComisionModal').modal('hide');
+        });
+
+
+        $('#procesa_comision').click(function()
+        {
+            csrf_token=$("input[name=_token]").val();
+            mes_c  = $('#mes_d').val();
+            anio_c = $('#anio_d').val();
+            $.post( "{{url('calculo_comision')}}", { mes: mes_c, anio: anio_c, _token:csrf_token })
+            .done(function(data) {
+                console.log(data);
+                if(data.success)
+                {
+                    swal.fire({
+                            title: "Comision",
+                            text: "Calculo de la comision completado !!!",
+                            icon: "success"
+                        });
+                }
+                else
+                {
+                    swal.fire({
+                            title: "Comision",
+                            text: data.mensaje,
+                            icon: "error"
+                        });
+                }
+            });
+        });
 
         $('#formtasa').submit(function(e){
             e.preventDefault();

@@ -16,6 +16,17 @@ class ComisionController extends Controller
 {
 	use traitLog;
 
+
+	public function index($value='')
+	{
+		$anios = DB::table('so_sellout')
+                ->selectRaw('DISTINCT YEAR(fecha) as anio')
+                ->orderBy('anio','DESC')
+                ->get();
+
+		return view('comisiones',compact('anios'));
+	}
+
 	public function listar(Request $request)
 	{
 		$prod = DB::table('so_products')
@@ -70,10 +81,29 @@ class ComisionController extends Controller
 	public function calculo_comision(Request $request)
 	{
 		try {
-			
-			DB::select('call calculo_comision(?,?)',[$request->mes,$request->anio]);
+			$validator = Validator::make($request->all(), [
+            	'mes'  => 'required|numeric',
+            	'anio' => 'required|numeric'
+        	]);
+			if ($validator->fails())
+	        {
+	            $response = ["success" => false, "message" => $validator->errors()];
+	        }
+	        else
+	        {
 
-			$response = ["success" => true, "mensaje" => 'Comisiones calculadas con exito'];		
+	        	$total = DB::table('so_sellout')->whereMonth('fecha', '=',$request->mes)->whereYear('fecha','=',$request->anio)->count();
+	        	if($total > 0)
+	        	{
+	        		DB::select('call calculo_comision(?,?)',[$request->mes,$request->anio]);
+					$response = ["success" => true, "mensaje" => 'Comisiones calculadas con exito'];
+	        	}
+	        	else
+	        	{
+	        		$response = ["success" => false, "mensaje" => 'No hay datos en esta fecha indicada'];
+	        	}
+						
+			}
 		} catch (Exception $e) {
 			$response = ["success" => false, "mensaje" => $ex->getMessage()];
 		}

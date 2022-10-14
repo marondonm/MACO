@@ -24,7 +24,7 @@ class SellOutController extends Controller
     public function leer(Request $request)
     {
 
-        //ini_set('memory_limit', '-1');
+        ini_set('memory_limit', '-1');
         ini_set('max_execution_time', '300');
         
         $respuesta = [];
@@ -461,6 +461,12 @@ class SellOutController extends Controller
         $opx        = (isset($request['opc']))?$request['opc']:'';
         $registros  = $this->com_pto_cons($opx);
         $fecha      = date('Y-m-d_His');
+        
+        /*Si no coloco estas lineas Falla*/
+        ob_end_clean();
+        ob_start();
+        /*Si no coloco estas lineas Falla*/
+
         return Excel::download(new ComPtoConsExports($registros), 'Comision x Pto de Venta y Consultor_'.$fecha.'.xlsx');
     }
 
@@ -480,6 +486,11 @@ class SellOutController extends Controller
                 ->orderBy('und_vendidas','desc')
                 ->get();
 
+        /*Si no coloco estas lineas Falla*/
+        ob_end_clean();
+        ob_start();
+        /*Si no coloco estas lineas Falla*/
+
         return Excel::download(new VtasxMarcaExports($registros), 'Ventas x Marca x Producto_'.$fecha.'.xlsx');
     }
 
@@ -496,7 +507,10 @@ class SellOutController extends Controller
                     ->orderBy('tienda')
                     ->orderBy('und_vendidas','desc')
                     ->get();
-
+        /*Si no coloco estas lineas Falla*/
+        ob_end_clean();
+        ob_start();
+        /*Si no coloco estas lineas Falla*/
         return Excel::download(new VtasTiendaMarcaExports($registros), 'Ventas x Tienda x Producto_'.$fecha.'.xlsx');
     }
 

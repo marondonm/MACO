@@ -139,7 +139,11 @@ Route::get('tasas', function () {
 Route::get('listtasa','TasaController@listar');
 Route::post('tasaadd','TasaController@guardar');
 
-Route::get('comisiones', function () {
+/*Route::get('comisiones', function () {
      return view('comisiones');
-});
+});*/
+
+
+Route::get('comisiones','ComisionController@index');
 Route::get('listcomi','ComisionController@listar');
+Route::post('calculo_comision','ComisionController@calculo_comision');
