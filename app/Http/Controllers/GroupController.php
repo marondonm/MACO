@@ -53,7 +53,7 @@ class GroupController extends Controller
         {
            //return $request['permisos'];
             $permisos = serialize($request['permisos']);
-            //$permisos = Crypt::encryptString($permisos);
+            $permisos = Crypt::encryptString($permisos);
             try 
             {
                 if(!$request['id'])

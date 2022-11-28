@@ -15,6 +15,7 @@
             <div class="table-responsive" id="TabDat" >
                 <div class="toolbar">
                     <button class="btn btn-success" id="calc_comision">Calcular Comisiones</button>
+                    <button class="btn btn-primary" id="update_prod_com">Actualizar Productos Comisiones</button>
                     <div class="col-xs-3">
                         
                     </div>
@@ -229,6 +230,31 @@
                     swal.fire({
                             title: "Comision",
                             text: "Calculo de la comision completado !!!",
+                            icon: "success"
+                        });
+                }
+                else
+                {
+                    swal.fire({
+                            title: "Comision",
+                            text: data.mensaje,
+                            icon: "error"
+                        });
+                }
+            });
+        });
+
+        $('#update_prod_com').click(function()
+        {
+            csrf_token=$("input[name=_token]").val();
+            $.post( "{{url('update_prod_com')}}", { _token:csrf_token })
+            .done(function(data) {
+                console.log(data);
+                if(data.success)
+                {
+                    swal.fire({
+                            title: "Comision",
+                            text: data.mensaje,
                             icon: "success"
                         });
                 }

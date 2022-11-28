@@ -110,5 +110,16 @@ class ComisionController extends Controller
 			
 		return $response;
 	}
+
+	public function update_prod_com(Request $request)
+	{
+		try {
+			DB::select('call actualiza_comision');
+			$response = ["success" => true, "mensaje" => 'Productos y Comisiones agregadas con exito'];		
+		} catch (\Exception $e) {
+			$response = ["success" => false, "mensaje" => $e->getMessage()];		
+		}
+		return $response;
+	}
 	
 }
