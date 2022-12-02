@@ -92,10 +92,10 @@ class ProductosController extends Controller
 	        	$this->guardarLog(\Session::get('id'),'Creo un Nuevo Producto con con los siguientes datos: '.json_encode($datos),'C');
 
 	        }else{
-
+	        	$id=(int)$request['idx'];
 	        	DB::table('so_products')
-	        		->update($datos)
-	        		->where('id',$request['idx']);
+	        		->where('id',$id)
+	        		->update($datos);
 	        	$mensaje="Datos Actualizados";
 	        	$this->guardarLog(\Session::get('id'),'Actualizo un Registro Sanitario con los siguientes datos: '.json_encode($datos),'U');
 	        }	

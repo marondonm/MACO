@@ -434,40 +434,6 @@
             $('#ActModal').modal({backdrop: 'static', keyboard: false});
         });
 
-        $('#codigox').blur(function(){
-            var codx=$('#codigox').val();
-            if(codx==""){return;}
-            $.ajax({ 
-                type: 'get', 
-                //dataType: 'json', 
-                url: "{{url('tiendafind')}}", 
-                data: {codigo:codx},
-                async: true, 
-                success: function (data1) {  
-                    console.log(data1);                  
-                    if(data1 > 0)
-                    {                       
-                        swal.fire({
-                            title: "CODIGO",
-                            text: 'Este codigo ya ha sido asignado, verifique por favor!!!',
-                            icon: "error"
-                        }).then(function() {
-                            $('#codigox').val('').delay(3000).focus();
-                            //$('#codigox').focus();
-                        });
-                    }
-                }, 
-                error: function(mensaje) {
-                    console.log(mensaje);
-                    swal.fire({
-                            title: "Codigo",
-                            text: "Ocurrio un error durante el proceso de datos",
-                            icon: "error"
-                        });
-                }
-            });
-        });
-
         $('#csv').fileinput({
             theme: 'fas',
             language: 'es',
