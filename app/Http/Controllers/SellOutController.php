@@ -10,6 +10,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\ComPtoConsExports;
 use App\Exports\VtasxMarcaExports;
 use App\Exports\VtasTiendaMarcaExports;
+use App\Exports\SelloutExports;
 use App\Imports\ExcelImport;
 use App\Http\Traits\SellOuFunc;
 use Carbon\Carbon;
@@ -288,6 +289,15 @@ class SellOutController extends Controller
         return view('reports.vtas_marca',compact('anios'));
     }
 
+    public function view_SellOut(Request $request)
+    {
+        $anios = DB::table('so_sellout')
+                ->selectRaw('DISTINCT YEAR(fecha) as anio')
+                ->orderBy('anio','DESC')
+                ->get();
+        return view('reports.sellout',compact('anios'));
+    }
+
     public function view_VtasTiendasMarcas(Request $request)
     {
         $anios = DB::table('so_sellout')
@@ -513,6 +523,43 @@ class SellOutController extends Controller
         /*Si no coloco estas lineas Falla*/
         return Excel::download(new VtasTiendaMarcaExports($registros), 'Ventas x Tienda x Producto_'.$fecha.'.xlsx');
     }
+
+    public function reporte_sellout(Request $request)
+    {
+        $opx    = (isset($request['opc']))?$request['opc']:'';        
+        $dato   = $this->fecha_porcen($opx);
+
+        try {
+
+            $res=DB::table('vw_reporte_sellout')
+                ->whereRaw($dato['where'])
+                ->get();
+
+            $response = ["success" => true, "data" => $res];
+        } 
+        catch (Exception $ex) 
+        {
+            $response = ["success" => false, "mensaje" => $ex->getMessage()];
+        }
+        return $response;
+    }
+
+    public function reporte_sellout_xls(Request $request)
+    {
+        $opc    = (isset($request['opc']))?$request['opc']:1;
+        $dato   = $this->fecha_porcen($opc);
+        $fecha  = date('Y-m-d_His');
+
+        $registros  = DB::table('vw_reporte_sellout')
+                    ->whereRaw($dato['where'])
+                    ->get();
+        /*Si no coloco estas lineas Falla*/
+        ob_end_clean();
+        ob_start();
+        /*Si no coloco estas lineas Falla*/
+        return Excel::download(new SelloutExports($registros), 'SELLOUT'.$fecha.'.xlsx');
+    }
+
 
     function id_prod($dat)
     {

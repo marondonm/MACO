@@ -68,6 +68,9 @@
                                     Reportes
                                 </a>
                                 <div class="dropdown-menu " aria-labelledby="userDropdown">
+                                    <a class="dropdown-item small" href="{{url('sellout')}}">
+                                        SellOut.
+                                    </a>
                                     <a class="dropdown-item small" href="{{url('com_pto_cons')}}">
                                         Comi. Pto. Vta. Cons.
                                     </a>
