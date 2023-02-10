@@ -131,7 +131,7 @@ class SellOutController extends Controller
         $f   = explode(".", $request->f);
         $cod = $request->cod;
         $res=DB::table('so_sellout')
-            ->selectRaw("so_sellout.id, so_products.cod_solomon, so_products.cod_mgta, so_products.producto ,und_vendidas, so_sellout.pvs, s_vendidos,tienda,CONCAT(apellidos,' ',nombres) as consultor")
+            ->selectRaw("so_sellout.id, so_products.cod_solomon, so_products.cod_mgta, so_products.producto ,und_vendidas, so_sellout.pvs, s_vendidos, comision_s,tienda,CONCAT(apellidos,' ',nombres) as consultor")
             ->leftjoin('so_consultores','so_consultores.codigo','=','cod_consultor')
             ->leftjoin('so_tiendas','so_tiendas.codigo','=','cod_tienda')
             ->leftjoin('so_products','so_products.id','=','id_producto')

@@ -28,8 +28,11 @@ class SelloutExports implements FromCollection,WithHeadings
             'TIENDA',
             'NOMBRES',
             'APELLIDOS',
+            'FECHA',
             'MES',
-            'AÑO'
+            'AÑO',
+            'GTE REGIONAL',
+            'ZONA',
         ];
     }
 

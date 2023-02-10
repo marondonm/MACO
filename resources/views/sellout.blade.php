@@ -25,7 +25,8 @@
                             <th data-field="producto" data-sortable="true">PRODUCTO</th>
                             <th data-field="pvs" data-sortable="true">PV $</th>
                             <th data-field="und_vendidas" data-sortable="true">UND VENDIDAS</th>
-                            <th data-field="s_vendidos" data-sortable="true">$ VENDIDOS</th>
+                            <th data-field="s_vendidos" class="text-right" data-sortable="true">$ VENDIDOS</th>
+                            <th data-field="comision_s" class="text-right" data-sortable="true">COMISION $</th>
                             <th data-field="tienda" data-sortable="true">TIENDA</th>
                             <th data-field="actions" class="td-actions text-center" data-events="operateEvents" data-formatter="operateFormatter">ACCIONES</th>
                         </tr>
@@ -40,6 +41,7 @@
                             <td>{{$r->pvs}}</td>
                             <td>{{$r->und_vendidas}}</td>
                             <td>{{$r->s_vendidos}}</td>
+                            <td>{{$r->comision_s}}</td>
                             <td>{{$r->tienda}}</td>
                             <td></td>
                         </tr>
