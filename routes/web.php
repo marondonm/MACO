@@ -151,3 +151,4 @@ Route::get('comisiones','ComisionController@index');
 Route::get('listcomi','ComisionController@listar');
 Route::post('calculo_comision','ComisionController@calculo_comision');
 Route::post('update_prod_com','ComisionController@update_prod_com');
+Route::post('comision_update','ComisionController@guardar');
