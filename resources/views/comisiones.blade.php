@@ -23,6 +23,7 @@
                 <table
                     id="bootstrap-table"
                     data-show-fullscreen="true"
+                    data-show-refresh="true"
                     data-url="{{ url('listcomi')}}"
                 >
                     <thead>
