@@ -122,9 +122,8 @@ Route::get('precios','ProductosController@precios');
 Route::post('act_precios','ProductosController@act_precios');
 Route::get('act_products','ProductosController@act_productos');
 
-Route::get('marcas', function () {
-     return view('marcas');
-});
+
+Route::get('marcas','MarcasController@somarca');
 Route::get('listmarcas','MarcasController@solistar');
 Route::post('marcasdel','MarcasController@soeliminar');
 Route::post('marcasadd','MarcasController@soguardar');
