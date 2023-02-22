@@ -614,13 +614,15 @@ class SellOutController extends Controller
     {
         $dato=$this->fecha_porcen($opc);
 
-        $cadena = "tienda,CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'];
+        $cadena = "ti.tienda,comp.compania,CONCAT(cons.apellidos,' ',cons.nombres) AS consultor,cons.ci,cons.codigo,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'];
         $cadena .= ",IFNULL(ROUND(SUM(comision_s),2),0) AS comision_s,IFNULL(tasa_s,0),IFNULL(ROUND(SUM(comision),2),0) as comision_bs";
 
-        $res = DB::table('so_sellout')
+        $res = DB::table('so_sellout as so')
             ->selectRaw($cadena)
-            ->join('so_consultores','so_consultores.codigo','=','cod_consultor')
-            ->join('so_tiendas','so_tiendas.codigo','=','cod_tienda')
+            ->join('so_consultores as cons','cons.codigo','=','so.cod_consultor')
+            ->join('so_tiendas as ti','ti.codigo','=','so.cod_tienda')
+            ->leftJoin('so_compania as comp','cons.compania_id','=','comp.id')
+            ->join('so_coordreg as cr','cons.id_cr','=','cr.id')
             ->whereRaw($dato['where'])
             ->groupBy('cod_consultor','tienda','apellidos','nombres','tasa_s')
             ->orderBy('tienda','asc')
