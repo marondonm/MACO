@@ -52,14 +52,17 @@
                 </a>
                 <div class="collapse" id="collapsePages" aria-labelledby="headingTwo" data-parent="#sidenavAccordion">
                    <nav class="sb-sidenav-menu-nested nav">
-                        @if (in_array('addSel',$permisos))
-                           <a class="nav-link" href="{{ url('sellout') }}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-upload"></i></div>
-                                Cargar
-                            </a>
-                        @endif
-
-
+                    @if (in_array('addSel',$permisos))
+                        <a class="nav-link" href="{{ url('sellout') }}">
+                        <div class="sb-nav-link-icon"><i class="fas fa-upload"></i></div>
+                            Cargar
+                        </a>
+                    @endif
+{{--                    <div class="sb-sidenav-menu-heading">Reportes</div>
+                        <a class="nav-link" href="{{url('com_pto_cons')}}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-file"></i></div>
+                            Comision. Pto. Vta. Cons.
+                        </a> --}}
                         <ul class="navbar-nav ml-auto ml-md-0">
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle" id="userDropdown" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
