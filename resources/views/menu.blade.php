@@ -52,11 +52,13 @@
                 </a>
                 <div class="collapse" id="collapsePages" aria-labelledby="headingTwo" data-parent="#sidenavAccordion">
                    <nav class="sb-sidenav-menu-nested nav">
+                    @if (in_array('addSel',$permisos))
                         <a class="nav-link" href="{{ url('sellout') }}">
-                            <div class="sb-nav-link-icon"><i class="fas fa-upload"></i></div>
+                        <div class="sb-nav-link-icon"><i class="fas fa-upload"></i></div>
                             Cargar
                         </a>
-{{--                         <div class="sb-sidenav-menu-heading">Reportes</div>
+                    @endif
+{{--                    <div class="sb-sidenav-menu-heading">Reportes</div>
                         <a class="nav-link" href="{{url('com_pto_cons')}}">
                             <div class="sb-nav-link-icon"><i class="fas fa-file"></i></div>
                             Comision. Pto. Vta. Cons.
@@ -68,6 +70,9 @@
                                     Reportes
                                 </a>
                                 <div class="dropdown-menu " aria-labelledby="userDropdown">
+                                    <a class="dropdown-item small" href="{{url('sellout_view')}}">
+                                        SellOut.
+                                    </a>
                                     <a class="dropdown-item small" href="{{url('com_pto_cons')}}">
                                         Comi. Pto. Vta. Cons.
                                     </a>

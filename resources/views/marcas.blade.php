@@ -9,7 +9,7 @@
     <div class="card mb-4">
         <div class="card-header">
                 <i class="fas fa-bookmark"></i>
-                Marcas                               
+                Marcas
         </div>
         <div class="card-body">
             <div class="table-responsive" id="TabDat" >
@@ -24,7 +24,7 @@
                         </button>
                     </div>
                 </div>
-                <table 
+                <table
                     id="bootstrap-table"
                     data-show-fullscreen="true"
                     data-url="{{ url('listmarcas')}}"
@@ -33,6 +33,7 @@
                         <tr>
                             <th data-field="id" data-visible="false">ID</th>
                             <th data-field="marca" data-sortable="true">MARCA</th>
+                            <th data-field="compania" data-sortable="true">COMPAÑIA</th>
                             <th data-field="actions" class="td-actions text-center" data-events="operateEvents" data-formatter="operateFormatter">ACCIONES</th>
                         </tr>
                     </thead>
@@ -56,14 +57,24 @@
                             <input type="text" name="marcax" id="marcax" class="form-control" maxlength="255" placeholder="Marca" required>
                             <input type="hidden" name="idx" id="idx">
                         </div>
-                    </div>                    
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-12">
+                            <label for="compania">Compañia</label>
+                            <select class="form-control" name="compania" id="compania">
+                                @foreach ($companias as $compania)
+                                <option value="{{$compania->id}}">{{$compania->compania}}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="submit" id="enviar" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>
                     <button type="button" class="btn btn-danger btn-fill btn-wd btn-finish pull-right" id="cerrar" ><i class="fas fa-times"></i> Cerrar</button>
                     <div class="clearfix"></div>
                 </div>
-            </form> 
+            </form>
         </div>
     </div>
 </div>
@@ -88,7 +99,7 @@
         ].join('');
     }
 
-    $(document).ready(function() {   
+    $(document).ready(function() {
         $('#SellO').addClass('active');
         $('#SellO').removeClass('collapsed');
         $('#collapsePages').addClass('show');
@@ -99,6 +110,7 @@
                 $('#titulo').html('Editar Marca');
                 $('#idx').val(row.id);
                 $('#marcax').val(row.marca);
+                $("select#compania option").each(function(){this.selected = (this.text == row.compania);});
                 $('#RegModal').modal({backdrop: 'static', keyboard: false});
             },
             'click .remove': function (e, value, row, index) {
@@ -116,7 +128,7 @@
                     confirmButtonClass: "btn btn-success ",
                     cancelButtonClass: "btn btn-danger",
                     buttonsStyling: false
-                }).then(function(result) {  
+                }).then(function(result) {
                     if(result.value){
                         var csrf_token=$("input[name=_token]").val();
                         var parametros = {
@@ -149,13 +161,13 @@
                                 else
                                 {
                                     $("#mensaje").html(response.mensaje);
-                                }   
+                                }
                             },
                             error: function(mensaje) {
                                 console.log(mensaje);
                                 $("#mensaje").html("Ocurrio un error");
                             }
-                        });   
+                        });
                     } else if (result.dismiss === 'cancel') {
                         swal.fire({
                             title: 'Cancelado',
@@ -207,16 +219,16 @@
             $("#enviar").html('<i class="fas fa-paper-plane"></i> Enviando');
             $("#enviar").attr("disabled",true);
             var idx=$('#idx').val();
-            $.ajax({ 
-                type: 'post', 
-                //dataType: 'json', 
-                url: "{{url('marcasadd')}}", 
+            $.ajax({
+                type: 'post',
+                //dataType: 'json',
+                url: "{{url('marcasadd')}}",
                 data: $('#formmarca').serialize(),
-                async: true, 
-                success: function (data1) {  
-                    console.log(data1);                  
+                async: true,
+                success: function (data1) {
+                    console.log(data1);
                     if(data1.success)
-                    {                       
+                    {
                         swal.fire({
                             title: (idx=='')?"Agregar":"Editar",
                             text: data1.mensaje,
@@ -238,7 +250,7 @@
                             icon: "error"
                         });
                     }
-                }, 
+                },
                 error: function(mensaje) {
                     console.log(mensaje);
                     swal.fire({

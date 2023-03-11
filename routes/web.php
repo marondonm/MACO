@@ -85,6 +85,9 @@ Route::get('vtas_consultor_tienda','SellOutController@vtas_consultor_tienda');
 Route::get('com_pto_cons_xls','SellOutController@com_pto_cons_xls');
 
 Route::get('vtas_x_marca','SellOutController@view_VtasMarcas');
+Route::get('sellout_view','SellOutController@view_SellOut');
+Route::get('reporte_sellout','SellOutController@reporte_sellout');
+Route::get('sellout_xls','SellOutController@reporte_sellout_xls');
 Route::get('dat_vtas_marca','SellOutController@vtas_marca');
 Route::get('dat_vtas_marca_detalle','SellOutController@vtas_marca_detalle');
 Route::get('vtas_x_marca_xls','SellOutController@vtas_x_marca_xls');
@@ -119,9 +122,8 @@ Route::get('precios','ProductosController@precios');
 Route::post('act_precios','ProductosController@act_precios');
 Route::get('act_products','ProductosController@act_productos');
 
-Route::get('marcas', function () {
-     return view('marcas');
-});
+
+Route::get('marcas','MarcasController@somarca');
 Route::get('listmarcas','MarcasController@solistar');
 Route::post('marcasdel','MarcasController@soeliminar');
 Route::post('marcasadd','MarcasController@soguardar');
@@ -148,3 +150,4 @@ Route::get('comisiones','ComisionController@index');
 Route::get('listcomi','ComisionController@listar');
 Route::post('calculo_comision','ComisionController@calculo_comision');
 Route::post('update_prod_com','ComisionController@update_prod_com');
+Route::post('comision_update','ComisionController@guardar');

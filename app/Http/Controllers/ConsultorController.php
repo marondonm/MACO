@@ -1,5 +1,5 @@
 <?php
-/* 
+/*
  * Creado por Yorian Lara
  * Sistema de Control Registros Sanitarios y SellOut
  * R&S 2021
@@ -14,8 +14,9 @@ class ConsultorController extends Controller
     public function listar(Request $request)
     {
 		$consul = DB::table('so_consultores')
-				->selectRaw('so_consultores.id,codigo,FORMAT(ci, 0, "de_DE") as ci,so_consultores.nombres,so_consultores.apellidos,CONCAT(so_coordreg.nombres," ",so_coordreg.apellidos) as nombre_cr')
+				->selectRaw('so_consultores.id,codigo,FORMAT(ci, 0, "de_DE") as ci,so_consultores.nombres,so_consultores.apellidos,CONCAT(so_coordreg.nombres," ",so_coordreg.apellidos) as nombre_cr,so_compania.compania ')
 				->leftjoin('so_coordreg','id_cr','=','so_coordreg.id')
+				->leftjoin('so_compania','compania_id','=','so_compania.id')
                 ->orderBy('so_consultores.apellidos')
 				->get();
 		//dd($sets);
@@ -29,23 +30,26 @@ class ConsultorController extends Controller
                     ->selectRaw('id,CONCAT(so_coordreg.nombres," ",so_coordreg.apellidos) as nombre_cr')
 					->orderBy('nombre_cr')
                     ->get();
-		return view('consultores',compact('coord'));
+        $companias =  DB::table('so_compania')->get();
+		return view('consultores',compact('coord','companias'));
     }
 
     public function guardar(Request $request)
     {
-    	try 
+    	try
 		{
+            $data = [
+                'codigo'        => $request['codigox'],
+                'ci'            => $request['cix'],
+                'nombres'       => strtoupper($request['nombresx']),
+                'apellidos'     => strtoupper($request['apellidosx']),
+                'id_cr'         => $request['coord_r'],
+                'compania_id'   => $request['compania'],
+            ];
             if($request['idx']=="")
             {
                 DB::table('so_consultores')
-                    ->insert([
-                        'codigo'    => $request['codigox'],
-                        'ci'        => $request['cix'],
-                        'nombres'   => strtoupper($request['nombresx']),
-                        'apellidos' => strtoupper($request['apellidosx']),
-                        'id_cr'     => $request['coord_r']
-                        ]);
+                    ->insert($data);
 
                 $response=['success'=>true,'mensaje'=>'Registro guardado satisfactoriamente'];
             }
@@ -55,13 +59,7 @@ class ConsultorController extends Controller
                 $cod_vend = $cod_vend[0]->codigo;
                 DB::table('so_consultores')
                     ->where('id', $request['idx'])
-                    ->update([
-                        'codigo'    => $request['codigox'],
-                        'ci'        => $request['cix'],
-                        'nombres'   => strtoupper($request['nombresx']),
-                        'apellidos' => strtoupper($request['apellidosx']),
-                        'id_cr'     => $request['coord_r']
-                    ]);
+                    ->update($data);
                 if($request['codigox'] != $cod_vend)
                 {
                     DB::table('so_sellout')
@@ -75,7 +73,7 @@ class ConsultorController extends Controller
         } 
         catch (\Exception $ex) 
         {
-        	$response=['success'=>false,'mensaje'=>$ex->getMessage()];			
+        	$response=['success'=>false,'mensaje'=>$ex->getMessage()];
         }
 		return $response;
     }
@@ -93,7 +91,7 @@ class ConsultorController extends Controller
         {
         	$response = ["success" => false, "mensaje" => $ex->getMessage()];
         }
-        
+
     	return $response;
     }
 

@@ -58,7 +58,7 @@
                             <option value="09-30">Septiembre</option>
                             <option value="10-31">Octubre</option>
                             <option value="11-30">Noviembre</option>
-                            <option value="11-31">Diciembre</option>
+                            <option value="12-31">Diciembre</option>
                         </select>
                     </div>
                     <div class="col col-md-3">
@@ -83,7 +83,7 @@
                             <option value="09-30">Septiembre</option>
                             <option value="10-31">Octubre</option>
                             <option value="11-30">Noviembre</option>
-                            <option value="11-31">Diciembre</option>
+                            <option value="12-31">Diciembre</option>
                         </select>
                     </div>
                     <div class="col col-md-3">

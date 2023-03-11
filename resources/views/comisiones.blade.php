@@ -9,7 +9,7 @@
     <div class="card mb-4">
         <div class="card-header">
                 <i class="fas fa-dollar-sign"></i>
-                Comisiones                               
+                Comisiones
         </div>
         <div class="card-body">
             <div class="table-responsive" id="TabDat" >
@@ -17,12 +17,13 @@
                     <button class="btn btn-success" id="calc_comision">Calcular Comisiones</button>
                     <button class="btn btn-primary" id="update_prod_com">Actualizar Productos Comisiones</button>
                     <div class="col-xs-3">
-                        
+
                     </div>
                 </div>
-                <table 
+                <table
                     id="bootstrap-table"
                     data-show-fullscreen="true"
+                    data-show-refresh="true"
                     data-url="{{ url('listcomi')}}"
                 >
                     <thead>
@@ -31,9 +32,9 @@
                             <th data-field="cod_solomon" data-sortable="true">COD SOLOMON</th>
                             <th data-field="cod_mgta" data-sortable="true">COD MGTA</th>
                             <th data-field="producto" data-sortable="true">PRODUCTO</th>
-                            <th data-field="ml" data-sortable="true" lass="text-right">ML</th>                        
-                            <th data-field="comisiontf" class="text-right">COM TF</th>                        
-                            <th data-field="comisionmg" class="text-right">COM MG</th>                        
+                            <th data-field="ml" data-sortable="true" class="text-right">ML</th>
+                            <th data-field="comisiontf" class="text-right">COM TF</th>
+                            <th data-field="comisionmg" class="text-right">COM MG</th>
                             <th data-field="actions" class="td-actions text-center" data-events="operateEvents" data-formatter="operateFormatter">ACCIONES</th>
                         </tr>
                     </thead>
@@ -66,27 +67,57 @@
                         </div>
                     </div>
                     <div class="row">
-                        <div class="form-group col-md-4">
-                            <label for="id">Presentacion (ML)</label>
-                            <input type="text" name="mlx" id="mlx" style="text-align:right;" class="form-control"  placeholder="Presentacion (ML)" readonly>
+                        <div class="form-group col-md-2">
+                            <label for="id">Presentacion</label>
+                            <input type="text" name="mlx" id="mlx" style="text-align:right;" class="form-control"  placeholder="Presentacion" readonly>
                         </div>
-                        <div class="form-group col-md-4">
-                            <label for="id">Comision Tierra Firme</label>
+                        <div class="form-group col-md-3">
+                            <label for="id">Comision T.F.</label>
                             <input type="text" name="comtf" id="comtf" style="text-align:right;" class="form-control"  placeholder="Comision" required>
                         </div>
-                        <div class="form-group col-md-4">
-                            <label for="id">Comision Margarita</label>
+                        <div class="form-group col-md-2">
+                            <label for="">Tipo</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="com_tf" id="com_tf1" value="p" checked>
+                                <label class="form-check-label" for="com_tf1">
+                                  Porcentaje
+                                </label>
+                              </div>
+                              <div class="form-check">
+                                <input class="form-check-input" type="radio" name="com_tf" id="com_tf2" value="m">
+                                <label class="form-check-label" for="com_tf2">
+                                  Monto
+                                </label>
+                              </div>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="id">Com Mgta.</label>
                             <input type="text" name="commg" id="commg" style="text-align:right;" class="form-control"  placeholder="Comision" required>
                             <input type="hidden" name="idx" id="idx">
                         </div>
-                    </div>                    
+                        <div class="form-group col-md-2">
+                            <label for="">Tipo</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="com_mgt" id="com_mgt1" value="p" checked>
+                                <label class="form-check-label" for="com_mgt1">
+                                  Porcentaje
+                                </label>
+                              </div>
+                              <div class="form-check">
+                                <input class="form-check-input" type="radio" name="com_mgt" id="com_mgt2" value="m">
+                                <label class="form-check-label" for="com_mgt2">
+                                  Monto
+                                </label>
+                              </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="submit" id="enviar" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>
                     <button type="button" class="btn btn-danger btn-fill btn-wd btn-finish pull-right" id="cerrar" ><i class="fas fa-times"></i> Cerrar</button>
                     <div class="clearfix"></div>
                 </div>
-            </form> 
+            </form>
         </div>
     </div>
 </div>
@@ -125,13 +156,13 @@
                             @endforeach
                         </select>
                     </div>
-                </div>                   
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="submit" id="procesa_comision" class="btn btn-success"><i class="fas fa-cog"></i> Procesar</button>
                 <button type="button" class="btn btn-danger btn-fill btn-wd btn-finish pull-right" id="cerrar_comision" ><i class="fas fa-times"></i> Cerrar</button>
                 <div class="clearfix"></div>
-            </div> 
+            </div>
         </div>
     </div>
 </div>
@@ -158,7 +189,7 @@
         return str.replace(new RegExp(escapedFind, 'g'), replace);
     }
 
-    $(document).ready(function() {   
+    $(document).ready(function() {
         $('#SellO').addClass('active');
         $('#SellO').removeClass('collapsed');
         $('#collapsePages').addClass('show');
@@ -275,16 +306,16 @@
             $("#enviar").html('<i class="fas fa-paper-plane"></i> Enviando');
             $("#enviar").attr("disabled",true);
             var idx=$('#idx').val();
-            $.ajax({ 
-                type: 'post', 
-                //dataType: 'json', 
-                url: "{{url('tasaadd')}}", 
+            $.ajax({
+                type: 'post',
+                //dataType: 'json',
+                url: "{{url('comision_update')}}",
                 data: $('#formtasa').serialize(),
-                async: true, 
-                success: function (data1) {  
-                    //console.log(data1);                  
+                async: true,
+                success: function (data1) {
+                    //console.log(data1);
                     if(data1.success)
-                    {                       
+                    {
                         swal.fire({
                             title: (idx=='')?"Agregar":"Editar",
                             text: data1.mensaje,
@@ -306,7 +337,7 @@
                             icon: "error"
                         });
                     }
-                }, 
+                },
                 error: function(mensaje) {
                     console.log(mensaje);
                     swal.fire({

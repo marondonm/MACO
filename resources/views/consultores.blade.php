@@ -9,7 +9,7 @@
     <div class="card mb-4">
         <div class="card-header">
                 <i class="fas fa-users"></i>
-                Consultores                               
+                Consultores
         </div>
         <div class="card-body">
             <div class="table-responsive" id="TabDat" >
@@ -33,6 +33,7 @@
                             <th data-field="apellidos" data-sortable="true">APELLIDOS</th>
                             <th data-field="nombres" data-sortable="true">NOMBRES</th>
                             <th data-field="nombre_cr" data-sortable="true">COORD. REG.</th>
+                            <th data-field="compania" data-sortable="true">COMPAÑIA</th>
                             <th data-field="actions" class="td-actions text-center" data-events="operateEvents" data-formatter="operateFormatter">ACCIONES</th>
                         </tr>
                     </thead>
@@ -42,7 +43,7 @@
 </div>
 
 <div class="modal" tabindex="-1" id="RegModal" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h1 class="modal-title text-center" id="titulo"> Agregar Consultor(a)</h1>
@@ -56,23 +57,33 @@
                             <input type="text" name="codigox" id="codigox" class="form-control" maxlength="10" placeholder="Codigo" required>
                             <input type="hidden" name="idx" id="idx">
                         </div>
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label for="area1">Cedula</label>
                             <input type="number" name="cix" class="form-control" id="cix" placeholder="Cedula" required>
                         </div>
-                        <div class="form-group col-md-5">
-                            <label for="departamento">Coord. Reg.</label>  
+                        <div class="form-group col-md-3">
+                            <label for="departamento">Coord. Reg.</label>
                             <select name="coord_r" id="coord_r" required class="form-control">
                                 <option value="">--SELECCIONE--</option>
                                 @foreach($coord as $cr)
                                     <option value="{{ $cr->id }}"> {{ $cr->nombre_cr }} </option>
-                                @endforeach 
-                            </select>                               
-                                
+                                @endforeach
+                            </select>
+
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="compania">Compañia</label>
+                            <select name="compania" id="compania" required class="form-control">
+                                <option value="">--SELECCIONE--</option>
+                                @foreach($companias as $compania)
+                                    <option value="{{ $compania->id }}"> {{ $compania->compania }} </option>
+                                @endforeach
+                            </select>
+
                         </div>
                     </div>
                     <div class="row">
-                        
+
                         <div class="form-group col-md-6">
                             <label for="area1">Nombres</label>
                             <input type="text" name="nombresx" class="form-control" id="nombresx" placeholder="Nombres" maxlength="100" required>
@@ -88,7 +99,7 @@
                     <button type="button" class="btn btn-danger btn-fill btn-wd btn-finish pull-right" id="cerrar" ><i class="fas fa-times"></i> Cerrar</button>
                     <div class="clearfix"></div>
                 </div>
-            </form> 
+            </form>
         </div>
     </div>
 </div>
@@ -113,7 +124,7 @@
         ].join('');
     }
 
-    $(document).ready(function() {   
+    $(document).ready(function() {
         $('#SellO').addClass('active');
         $('#SellO').removeClass('collapsed');
         $('#collapsePages').addClass('show');
@@ -128,6 +139,7 @@
                 $('#nombresx').val(row.nombres);
                 $('#apellidosx').val(row.apellidos);
                 $("select#coord_r option").each(function(){this.selected = (this.text == row.nombre_cr);});
+                $("select#compania option").each(function(){this.selected = (this.text == row.compania);});
                 $('#titulo').html('Editar Consultor');
                 $('#RegModal').modal({backdrop: 'static', keyboard: false});
             },
@@ -146,7 +158,7 @@
                     confirmButtonClass: "btn btn-success ",
                     cancelButtonClass: "btn btn-danger",
                     buttonsStyling: false
-                }).then(function(result) {  
+                }).then(function(result) {
                     if(result.value){
                         var csrf_token=$("input[name=_token]").val();
                         var parametros = {
@@ -178,13 +190,13 @@
                                 else
                                 {
                                     $("#mensaje").html(response.mensaje);
-                                }   
+                                }
                             },
                             error: function(mensaje) {
                                 console.log(mensaje);
                                 $("#mensaje").html("Ocurrio un error");
                             }
-                        });   
+                        });
                     } else if (result.dismiss === 'cancel') {
                         swal.fire({
                             title: 'Cancelado',
@@ -233,16 +245,16 @@
         $('#codigox').blur(function(){
             var codx=$('#codigox').val();
             if(codx==""){return;}
-            $.ajax({ 
-                type: 'get', 
-                //dataType: 'json', 
-                url: "{{url('consultfind')}}", 
+            $.ajax({
+                type: 'get',
+                //dataType: 'json',
+                url: "{{url('consultfind')}}",
                 data: {codigo:codx},
-                async: true, 
-                success: function (data1) {  
-                    console.log(data1);                  
+                async: true,
+                success: function (data1) {
+                    console.log(data1);
                     if(data1 > 0)
-                    {                       
+                    {
                         swal.fire({
                             title: "CODIGO",
                             text: 'Este codigo ya ha sido asignado, verifique por favor!!!',
@@ -252,7 +264,7 @@
                             //$('#codigox').focus();
                         });
                     }
-                }, 
+                },
                 error: function(mensaje) {
                     console.log(mensaje);
                     swal.fire({
@@ -270,16 +282,16 @@
             $("#enviar").html('<i class="fas fa-paper-plane"></i> Enviando');
             $("#enviar").attr("disabled",true);
             var idx=$('#idx').val();
-            $.ajax({ 
-                type: 'post', 
-                //dataType: 'json', 
-                url: "{{url('consultoradd')}}", 
+            $.ajax({
+                type: 'post',
+                //dataType: 'json',
+                url: "{{url('consultoradd')}}",
                 data: $('#formconsul').serialize(),
-                async: true, 
-                success: function (data1) {  
-                    console.log(data1);                  
+                async: true,
+                success: function (data1) {
+                    console.log(data1);
                     if(data1.success)
-                    {                       
+                    {
                         swal.fire({
                             title: (idx=='')?"Agregar":"Editar",
                             text: data1.mensaje,
@@ -301,7 +313,7 @@
                             icon: "error"
                         });
                     }
-                }, 
+                },
                 error: function(mensaje) {
                     console.log(mensaje);
                     swal.fire({

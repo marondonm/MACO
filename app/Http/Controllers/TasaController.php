@@ -1,5 +1,5 @@
 <?php
-/* 
+/*
  * Creado por Yorian Lara
  * Sistema de Control Registros Sanitarios y SellOut
  * R&S 2021
@@ -28,20 +28,21 @@ class TasaController extends Controller
 
     public function guardar(Request $request)
     {
-    	try 
-		{            
+        dd($request);
+    	try
+		{
             if($request['idx']=="")
             {
-                $fech2  = Carbon::now()->subMonth(1)->format("m Y");                
+                $fech2  = Carbon::now()->subMonth(1)->format("m Y");
                 $mes2   = explode(' ',$fech2);
                 $fech2  = $this->fecha($mes2,1);
-                
+
                 $datos = [
                         'tasa'    => $request['tasax'],
                         'fecha'   => $fech2
                     ];
                 DB::table('so_tasa')->insert($datos);
-                
+
                 $mensaje = 'Valor de la Tasa($) guardado satisfactoriamente';
                 //$this->guardarLog(\Session::get('id'),'Creo una Nueva Tasa($) con con los siguientes datos: '.json_encode($datos),'C');
             }
@@ -55,12 +56,12 @@ class TasaController extends Controller
 
                 $mensaje ='Valor de la Tasa($) actualizado satisfactoriamente';
                 //$this->guardarLog(\Session::get('id'),'Actualizo un Registro Sanitario con los siguientes datos: '.json_encode(['tasa'=>$request['tasax']]),'U');
-            }         
-            $response=['success'=>true,'mensaje'=>$mensaje];   	
-        } 
-        catch (Exception $ex) 
+            }
+            $response=['success'=>true,'mensaje'=>$mensaje];
+        }
+        catch (\Exception $ex)
         {
-        	$response=['success'=>false,'mensaje'=>$ex->getMessage()];			
+        	$response=['success'=>false,'mensaje'=>$ex->getMessage()];
         }
 		return $response;
     }
@@ -73,12 +74,12 @@ class TasaController extends Controller
         		->where('id', $request['id'])
             	->delete();
            $response = ["success" => true, "mensaje" => 'Registro eliminado satisfactoriamente'];
-    	} 
-        catch (Exception $ex) 
+    	}
+        catch (Exception $ex)
         {
         	$response = ["success" => false, "mensaje" => $ex->getMessage()];
         }
-        
+
     	return $response;
     }
 
