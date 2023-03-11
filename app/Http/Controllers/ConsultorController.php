@@ -73,7 +73,7 @@ class ConsultorController extends Controller
                 $response=['success'=>true,'mensaje'=>'Registro actualizado satisfactoriamente'];
             }            	
         } 
-        catch (Exception $ex) 
+        catch (\Exception $ex) 
         {
         	$response=['success'=>false,'mensaje'=>$ex->getMessage()];			
         }
@@ -89,7 +89,7 @@ class ConsultorController extends Controller
             	->delete();
            $response = ["success" => true, "mensaje" => 'Registro eliminado satisfactoriamente'];
     	} 
-        catch (Exception $ex) 
+        catch (\Exception $ex) 
         {
         	$response = ["success" => false, "mensaje" => $ex->getMessage()];
         }

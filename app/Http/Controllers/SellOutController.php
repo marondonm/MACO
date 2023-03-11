@@ -567,7 +567,7 @@ class SellOutController extends Controller
     {
         $dato=$this->fecha_porcen($opc);
 
-        $cadena = "tienda,CONCAT(apellidos,' ',nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'];
+        $cadena = "tienda,CONCAT(so_consultores.apellidos,' ',so_consultores.nombres) AS consultor,sum(und_vendidas) AS und_vendidas,ROUND(SUM(s_vendidos),2) AS s_vendidos,".$dato['por'];
         $cadena .= ",IFNULL(ROUND(SUM(comision_s),2),0) AS comision_s,IFNULL(tasa_s,0),IFNULL(ROUND(SUM(comision),2),0) as comision_bs";
 
         $res = DB::table('so_sellout')
