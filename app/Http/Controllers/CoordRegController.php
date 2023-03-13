@@ -34,27 +34,23 @@ class CoordRegController extends Controller
 		{
             if($request['idx']=="")
             {
-                DB::table('so_consultores')
+                DB::table('so_coordreg')
                     ->insert([
-                        'codigo'    => $request['codigox'],
-                        'ci'        => $request['cix'],
+                        'region'    => $request['regionx'],
                         'nombres'   => strtoupper($request['nombresx']),
-                        'apellidos' => strtoupper($request['apellidosx']),
-                        'id_cr'     => $request['coord_r']
+                        'apellidos' => strtoupper($request['apellidosx']),                        
                         ]);
 
                 $response=['success'=>true,'mensaje'=>'Registro guardado satisfactoriamente'];
             }
             else
             {
-                DB::table('so_consultores')
+                DB::table('so_coordreg')
                     ->where('id', $request['idx'])
                     ->update([
-                        'codigo'    => $request['codigox'],
-                        'ci'        => $request['cix'],
+                        'region'    => $request['regionx'],
                         'nombres'   => strtoupper($request['nombresx']),
                         'apellidos' => strtoupper($request['apellidosx']),
-                        'id_cr'     => $request['coord_r']
                     ]);
 
                 $response=['success'=>true,'mensaje'=>'Registro actualizado satisfactoriamente'];

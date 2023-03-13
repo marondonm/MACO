@@ -107,6 +107,7 @@ Route::get('consultfind','ConsultorController@buscar');
 
 Route::get('listcorreg','CoordRegController@listar');
 Route::get('coordreg','CoordRegController@ver');
+Route::post('coordregsave','CoordRegController@guardar');
 
 Route::get('listtienda','TiendaController@listar');
 Route::get('tiendas','TiendaController@tiendas');

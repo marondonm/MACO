@@ -45,13 +45,14 @@
             <div class="modal-header">
                 <h1 class="modal-title text-center" id="titulo"> Agregar Coord. Regional</h1>
             </div>
-            <form  id="formconsul"  name="formconsul" method="post" action="{{ url('guardarset') }}">
+            <form  id="formconsul"  name="formconsul" method="post" action="{{ url('coordregsave') }}">
                 @csrf
                 <div class="modal-body">
                     <div class="row">
                         <div class="form-group col-md-6">
                             <label for="area1">Nombres</label>
                             <input type="text" name="nombresx" class="form-control" id="nombresx" placeholder="Nombres" maxlength="100" required>
+                            <input type="hidden" name="idx" id="idx">
                         </div>
                         <div class="form-group col-md-6">
                             <label for="area1">Apellidos</label>
@@ -258,7 +259,7 @@
             $.ajax({ 
                 type: 'post', 
                 //dataType: 'json', 
-                url: "{{url('consultoradd')}}", 
+                url: "{{url('coordregsave')}}", 
                 data: $('#formconsul').serialize(),
                 async: true, 
                 success: function (data1) {  
