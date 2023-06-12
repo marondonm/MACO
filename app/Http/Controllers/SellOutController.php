@@ -44,10 +44,6 @@ class SellOutController extends Controller
 
     function procesar_data($data)
     {
-
-        /*$datos[]=(object)[];
-        dd($datos);*/
-
         $cont=0;
         $error=0;
         $msg_s="";
@@ -89,6 +85,8 @@ class SellOutController extends Controller
                         ]);
 
                         //if($id_p == 1296 || $id_p == 1284) dd($cod_consultor);
+                        $id_con_reg = DB::table('so_consultores')->select('id_cr')->where('codigo',$cod_consultor)->first();
+
                         $data_busca  =  [
                                             'id_producto'   => $id_p,
                                             'cod_tienda'    => $cod_tienda,
@@ -103,7 +101,8 @@ class SellOutController extends Controller
                                 'total_pagar'   => $row[12],
                                 'monto_bs'      => (isset($row[13]))?$row[13]:0,
                                 's_vendidos'    => floatval($row[9]) * floatval($row[7]), //$row[14],
-                                'inventario'    => (isset($row[15]))?$row[15]:0
+                                'inventario'    => (isset($row[15]))?$row[15]:0,
+                                'id_coor_reg'   => $id_con_reg->id_cr
                             ];
 
                         DB::table('so_sellout')->updateOrInsert($data_busca,$data_insert);

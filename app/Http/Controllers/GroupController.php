@@ -42,7 +42,7 @@ class GroupController extends Controller
     public function agregar(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'group_name' => 'required'
+            'group_name' => 'required|max:150'
         ]);
         
         if ($validator->fails())

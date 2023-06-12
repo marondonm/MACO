@@ -25,7 +25,9 @@ class SelloutExports implements FromCollection,WithHeadings
             'PRODUCTO',
             '$ VENDIDOS',
             'UNID. VENDIDAS',
+            'INVENTARIO',
             'TIENDA',
+            'CADENA',
             'NOMBRES',
             'APELLIDOS',
             'FECHA',
@@ -33,6 +35,7 @@ class SelloutExports implements FromCollection,WithHeadings
             'AÑO',
             'GTE REGIONAL',
             'ZONA',
+            'COMPAÑIA'
         ];
     }
 
