@@ -30,7 +30,7 @@ class ComisionController extends Controller
 	public function listar(Request $request)
 	{
 		$prod = DB::table('so_products')
-				->selectRaw('so_comisiones.id,cod_solomon,cod_mgta,producto,ml,IF(tipo_t ="P",CONCAT(comisiontf, " %"),comisiontf) as comisiontf,IF(tipo_m ="P",CONCAT(comisiontf," %"),comisiontf) as comisionmg')
+				->selectRaw('so_comisiones.id,cod_solomon,cod_mgta,producto,ml,IF(tipo_t ="P",CONCAT(comisiontf, " %"),comisiontf) as comisiontf,tipo_t,IF(tipo_m ="P",CONCAT(comisiontf," %"),comisiontf) as comisionmg,tipo_m')
 				->join('so_comisiones','id_producto','=','so_products.id')
 				->orderby('id_linea')
 				->orderby('producto')
@@ -49,16 +49,15 @@ class ComisionController extends Controller
                 'tipo_m'		=> $request['com_mgt'],
                 ];
 
-		try {
-
-            DB::table('so_comisiones')
-                ->where('id',$request['idx'])
-                ->update($datos);
+		try 
+		{
+            DB::table('so_comisiones')->where('id',$request['idx'])->update($datos);
             $mensaje="Datos Actualizados";
             //$this->guardarLog(\Session::get('id'),'Actualizo un Registro Sanitario con los siguientes datos: '.json_encode($datos),'U');
-
 			$response = ["success" => true, "mensaje" => $mensaje];
-		} catch (\Exception $e) {
+		}
+		catch (\Exception $e)
+		{
 			$response = ["success" => false, "mensaje" => $e->getMessage()];
 		}
 

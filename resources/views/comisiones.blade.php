@@ -29,6 +29,8 @@
                     <thead>
                         <tr>
                             <th data-field="id" data-visible="false">ID</th>
+                            <th data-field="tipo_t" data-visible="false">Tipo TF</th>
+                            <th data-field="tipo_m" data-visible="false">Tipo Mg</th>
                             <th data-field="cod_solomon" data-sortable="true">COD SOLOMON</th>
                             <th data-field="cod_mgta" data-sortable="true">COD MGTA</th>
                             <th data-field="producto" data-sortable="true">PRODUCTO</th>
@@ -52,6 +54,7 @@
             <form  id="formtasa"  name="formtasa" method="post" action="#">
                 @csrf
                 <div class="modal-body">
+                    <input type="hidden" name="idx" id="idx">
                     <div class="row">
                         <div class="form-group col-md-2">
                             <label for="id">Cod Solomon</label>
@@ -93,7 +96,6 @@
                         <div class="form-group col-md-3">
                             <label for="id">Com Mgta.</label>
                             <input type="text" name="commg" id="commg" style="text-align:right;" class="form-control"  placeholder="Comision" required>
-                            <input type="hidden" name="idx" id="idx">
                         </div>
                         <div class="form-group col-md-2">
                             <label for="">Tipo</label>
@@ -196,6 +198,7 @@
 
         window.operateEvents = {
             'click .edit': function (e, value, row, index) {
+                console.log(row);
                 $('#titulo').html('Editar Comision');
                 $('#idx').val(row.id);
                 $('#codsol').val(row.cod_solomon);
@@ -204,6 +207,22 @@
                 $('#mlx').val(row.ml);
                 $('#comtf').val(row.comisiontf);
                 $('#commg').val(row.comisionmg);
+                if(row.tipo_t=='p')
+                {
+                    $("#com_tf1").attr("checked","checked");
+                }
+                else
+                {
+                    $("#com_tf2").attr("checked","checked");
+                }
+                if(row.tipo_m=='p')
+                {
+                    $("#com_mgt1").attr("checked","checked");
+                }
+                else
+                {
+                    $("#com_mgt2").attr("checked","checked");
+                }
                 $('#RegModal').modal({backdrop: 'static', keyboard: false});
             }
         };

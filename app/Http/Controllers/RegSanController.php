@@ -181,7 +181,7 @@ class RegSanController extends Controller
 		            	$file->move(public_path("inventarios/etiquetas/"),$nombredocx);	
 		            	$doc="Guardado Correctamente";
                 	} catch (Exception $e) {
-                		$doc=$ex->getMessage();
+                		$doc=$e->getMessage();
                 	}                	
                 }
 
@@ -193,7 +193,7 @@ class RegSanController extends Controller
 		            	$file->move(public_path("inventarios/"),$nombrepdf);
 		            	$pdf="Guardado Correctamente";
                 	} catch (Exception $e) {
-                		$pdf=$ex->getMessage();
+                		$pdf=$e->getMessage();
                 	}                	
                 }
 
@@ -223,7 +223,7 @@ class RegSanController extends Controller
 		            	$file->move(public_path("inventarios/etiquetas/"),$nombredocx);	
 		            	$doc 		= "Guardado Correctamente";
                 	} catch (Exception $e) {
-                		$doc 		= $ex->getMessage();
+                		$doc 		= $e->getMessage();
                 	}                	
                 }
 
@@ -245,7 +245,7 @@ class RegSanController extends Controller
 		            	$file->move(public_path("inventarios/"),$nombrepdf);
 		            	$pdf 		= "Guardado Correctamente";
                 	} catch (Exception $e) {
-                		$pdf 		= $ex->getMessage();
+                		$pdf 		= $e->getMessage();
                 	}                	
                 }
 				$response = ["success" => true, "mensaje" => 'Registro actualizado satisfactoriamente',"pdf"=>$pdf,"doc"=>$doc];
