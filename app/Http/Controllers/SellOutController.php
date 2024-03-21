@@ -101,7 +101,7 @@ class SellOutController extends Controller
                                 'total_pagar'   => $row[12],
                                 'monto_bs'      => (isset($row[13]))?$row[13]:0,
                                 's_vendidos'    => floatval($row[9]) * floatval($row[7]), //$row[14],
-                                'inventario'    => (isset($row[15]))?$row[15]:0,
+                                'inventario'    => (isset($row[16]))?$row[16]:0,
                                 'id_coor_reg'   => $id_con_reg->id_cr
                             ];
 
