@@ -22,6 +22,8 @@
                             <th data-field="id" data-visible="false">ID</th>
                             <th data-field="cod_solomon" data-sortable="true">SOLOMON</th>
                             <th data-field="cod_mgta" data-sortable="true">MARGARITA</th>
+                            <th data-field="ref_prov" data-sortable="true">REFPROV</th>
+                            <th data-field="cod_barra" data-sortable="true">CODBARRA</th>
                             <th data-field="producto" data-sortable="true">PRODUCTO</th>
                             <th data-field="pvs" data-sortable="true">PV $</th>
                             <th data-field="und_vendidas" data-sortable="true">UND VENDIDAS</th>
@@ -37,6 +39,8 @@
                             <td>{{$r->id}}</td>                            
                             <td>{{$r->cod_solomon}}</td>
                             <td>{{$r->cod_mgta}}</td>
+                            <td>{{$r->ref_prov}}</td>
+                            <td>{{$r->cod_barra}}</td>
                             <td>{{$r->producto}}</td>
                             <td>{{$r->pvs}}</td>
                             <td>{{$r->und_vendidas}}</td>
@@ -70,6 +74,14 @@
                         <div class="form-group col-md-4">
                             <label for="id">Codigo Margarita</label>
                             <input type="text" name="codigom" id="codigom" class="form-control" maxlength="10" placeholder="Codigo" readonly>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="id">Ref Proveedor</label>
+                            <input type="text" name="refpro" id="refpro" class="form-control" maxlength="10" placeholder="Ref Prov" readonly>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="id">Cod Barra</label>
+                            <input type="text" name="codbarra" id="codbarra" class="form-control" maxlength="10" placeholder="Cod Barra" readonly>
                         </div>
                         <div class="form-group col-md-4">
                             <label for="id">PV $</label>
@@ -145,6 +157,8 @@
                 $('#idx').val(row.id);
                 $('#codigos').val(row.cod_solomon);
                 $('#codigom').val(row.cod_mgta);
+                $('#refprov').val(row.ref_prov);
+                $('#codbarra').val(row.codbarra);
                 $('#prod').val(row.producto);
                 $('#pvs').val(row.pvs);
                 $('#und_vendidas').val(row.und_vendidas);

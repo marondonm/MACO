@@ -20,6 +20,8 @@ class SelloutExports implements FromCollection,WithHeadings
         return [
             'COD. MARGARITA',
             'COD. SOLOMON',
+            'REF PROVEEDOR',
+            'COD. BARRA',
             'MARCA',
             'LINEA',
             'PRODUCTO',

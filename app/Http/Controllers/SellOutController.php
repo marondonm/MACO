@@ -5,6 +5,7 @@
  * R&S 2021
  */
 namespace App\Http\Controllers;
+use App\Exports\InventarioExports;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\ComPtoConsExports;
@@ -556,7 +557,44 @@ class SellOutController extends Controller
         ob_end_clean();
         ob_start();
         /*Si no coloco estas lineas Falla*/
-        return Excel::download(new SelloutExports($registros), 'SELLOUT'.$fecha.'.xlsx');
+        return Excel::download(new SelloutExports($registros), 'SELLOUT_'.$fecha.'.xlsx');
+    }
+    
+    public function reporte_inventario_xls(Request $request)
+    {
+        $opc    = (isset($request['opc']))?$request['opc']:1;
+        $dato   = $this->fecha_porcen($opc);
+        $fecha  = date('Y-m-d_His');
+
+        $registros = DB::table('vw_reporte_sellout')
+                ->select([
+                    'cod_mgta',
+                    'cod_solomon',
+                    'ref_prov',
+                    'cod_barra',
+                    'marca',
+                    'linea',
+                    'producto',
+                    DB::raw('SUM(inventario) AS inventario_tot'),
+                    'tienda',
+                    'cadena',
+                    'mes',
+                    'anio',
+                    
+                ])
+                ->whereRaw($dato['where'])
+                ->groupBy([
+                    'marca',
+                    'linea',
+                    'producto',
+                    'tienda'
+                ])
+                ->get();
+        /*Si no coloco estas lineas Falla*/
+        ob_end_clean();
+        ob_start();
+        /*Si no coloco estas lineas Falla*/
+        return Excel::download(new InventarioExports($registros), 'INVENTARIO_'.$fecha.'.xlsx');
     }
 
 

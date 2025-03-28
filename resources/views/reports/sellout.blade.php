@@ -85,7 +85,8 @@
                 </div>
                 <div class="table-responsive" id="TabDat" >
                     <div class="toolbar">
-                        <a class="btn btn-success" id="exporta" href="#"><i class="fa fa-file-excel"></i> exportar</a>
+                        <a class="btn btn-success" id="exporta" href="#"><i class="fa fa-file-excel"></i> Exportar</a>
+                        <a class="btn btn-success" id="inventario" href="#"><i class="fa fa-file-excel"></i> Inventario</a>{{-- nuevo --}}
                     </div>
                     @csrf
                     <table 
@@ -144,7 +145,9 @@
         
         $('#opc').val(param);
         var urlx = "{{url('sellout_xls')}}" + param;
+        var urli = "{{url('inventario_xls')}}" + param;//ylara 28-03-2025
         $('#exporta').attr('href', urlx);
+        $('#inventario').attr('href', urli);//ylara 28-03-2025
 
         $.ajax({
             method: 'GET',
