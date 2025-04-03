@@ -131,6 +131,10 @@ class RegSanController extends Controller
 		}
 		$this->guardarLog(\Session::get('id'),'Se ralizo una exportacion de datos a Excel de Registro Sanitario'.$opcion,'R');
 		$registros=$this->list_registros($request['op']);
+		 /*Si no coloco estas lineas Falla*/
+		 ob_end_clean();
+		 ob_start();
+		 /*Si no coloco estas lineas Falla*/
       	return Excel::download(new RegSanExports($registros), 'registro_sanitario.xlsx');
     }
 
