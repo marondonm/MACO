@@ -568,30 +568,27 @@ class SellOutController extends Controller
 
         $registros = DB::table('vw_reporte_sellout')
                 ->select([
-                    'cod_mgta',
-                    'cod_solomon',
-                    'ref_prov',
-                    'cod_barra',
-                    'marca',
-                    'linea',
-                    'producto',
-                    DB::raw('SUM(inventario) AS inventario_tot'),
-                    'tienda',
-                    'cadena',
-                    'mes',
-                    'anio',
-                    
+                    'cod_mgta', 
+                    'cod_solomon', 
+                    'ref_prov', 
+                    'cod_barra', 
+                    'marca', 
+                    'linea', 
+                    'producto', 
+                    DB::raw('SUM(inventario) AS inventario_tot'), 
+                    'tienda', 
+                    'cadena', 
+                    'mes', 
+                    'anio'
                 ])
                 ->whereRaw($dato['where'])
-                ->groupBy([
-                    'marca',
-                    'linea',
-                    'producto',
-                    'tienda'
-                ])
+                ->groupBy('marca', 'linea', 'producto', 'tienda')
+                ->having('inventario_tot', '>', 0)
                 ->get();
+
         /*Si no coloco estas lineas Falla*/
         ob_end_clean();
+    
         ob_start();
         /*Si no coloco estas lineas Falla*/
         return Excel::download(new InventarioExports($registros), 'INVENTARIO_'.$fecha.'.xlsx');
