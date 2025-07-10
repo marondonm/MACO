@@ -84,6 +84,8 @@ Route::get('vtas_tienda','SellOutController@vtas_tienda');
 Route::get('vtas_consultor_tienda','SellOutController@vtas_consultor_tienda');
 Route::get('com_pto_cons_xls','SellOutController@com_pto_cons_xls');
 
+Route::get('/so-inv-tienda/upload', 'SoInvTiendaController@uploadForm')->name('so-inv-tienda.upload-form');
+Route::post('/so-inv-tienda/upload', 'SoInvTiendaController@upload')->name('so-inv-tienda.upload');
 Route::get('vtas_x_marca','SellOutController@view_VtasMarcas');
 Route::get('sellout_view','SellOutController@view_SellOut');
 Route::get('reporte_sellout','SellOutController@reporte_sellout');

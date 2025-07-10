@@ -576,6 +576,7 @@ class SellOutController extends Controller
                     'linea', 
                     'producto', 
                     DB::raw('SUM(inventario) AS inventario_tot'), 
+                    'Cod_Tienda',
                     'tienda', 
                     'cadena', 
                     'mes', 

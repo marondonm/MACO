@@ -28,6 +28,7 @@ class SelloutExports implements FromCollection,WithHeadings
             '$ VENDIDOS',
             'UNID. VENDIDAS',
             'INVENTARIO',
+            'COD. TIENDA',
             'TIENDA',
             'CADENA',
             'NOMBRES',
