@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem routes, app, views, public, database, config -Force | Group-Object Directory | ForEach-Object { Write-Host \"==$\\($_.Name\\)==\"; $_.Group | Select-Object Name -First 30 })",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SHOW TABLES LIKE 'so_%';\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"DESCRIBE so_comisiones; SELECT '----' as sep; DESCRIBE so_products; SELECT '----' as sep; DESCRIBE so_sellout; SELECT '----' as sep; DESCRIBE so_tiendas; SELECT '----' as sep; DESCRIBE so_marca; SELECT '----' as sep; DESCRIBE so_compania; SELECT '----' as sep; DESCRIBE so_linea; SELECT '----' as sep; DESCRIBE so_consultores;\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SHOW PROCEDURE STATUS WHERE Db='maco';\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SHOW CREATE PROCEDURE calculo_comision \\\\G\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SHOW CREATE PROCEDURE actualiza_comision \\\\G\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SHOW CREATE VIEW vw_cons_coord_region \\\\G\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SELECT marca, COUNT\\(DISTINCT linea\\) as lineas FROM so_linea sl JOIN so_marca sm ON sm.id=sl.id_marca WHERE marca='OLLE' GROUP BY marca; SELECT '----' as sep; SELECT linea FROM so_linea sl JOIN so_marca sm ON sm.id=sl.id_marca WHERE marca='OLLE' ORDER BY linea LIMIT 30;\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SELECT DISTINCT marca FROM so_marca WHERE marca LIKE '%OLLE%' OR marca LIKE '%CLIN%' OR marca LIKE '%ESTEE%' OR marca LIKE '%PUIG%' OR marca LIKE 'FRAGAN%' ORDER BY marca;\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SELECT sm.id, sm.marca, c1.compania as compania_principal, c2.compania as compania_im FROM so_marca sm LEFT JOIN so_compania c1 ON c1.id=sm.compania_id LEFT JOIN so_compania c2 ON c2.id=sm.companiaim_id ORDER BY sm.marca LIMIT 25;\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SELECT id, marca FROM so_marca ORDER BY id;\")",
+      "PowerShell($ts = Get-Date -Format \"yyyy_MM_dd_HHmmss\"; Write-Host \"Timestamp base: $ts\")",
+      "PowerShell($dir = \"c:\\\\xampp\\\\htdocs\\\\MACOCOMP\\\\maco\\\\storage\\\\backups\"; if \\(-not \\(Test-Path $dir\\)\\) { New-Item -ItemType Directory -Path $dir | Out-Null }; $stamp = Get-Date -Format \"yyyyMMdd_HHmmss\"; $out = \"$dir\\\\maco_pre_f1_$stamp.sql\"; & \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysqldump.exe\" -u root -pMaco2021 --routines --triggers --events --single-transaction maco > $out 2>&1; if \\($LASTEXITCODE -eq 0\\) { Write-Host \"Backup OK: $out\"; \\(Get-Item $out\\).Length } else { Write-Host \"ERROR backup\"; Get-Content $out -Tail 5 })",
+      "PowerShell(php artisan migrate)",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SHOW COLUMNS FROM so_marca WHERE Field='id'; SELECT '----'; SHOW COLUMNS FROM so_tiendas WHERE Field='id'; SELECT '----'; SHOW COLUMNS FROM so_products WHERE Field='id';\")",
+      "PowerShell(php artisan migrate:rollback --step=1)",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"SHOW TABLES LIKE 'so_categoria%'; SELECT '----'; SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_NAME='so_categoria_gr' AND TABLE_SCHEMA='maco';\")",
+      "PowerShell(& \"C:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root -pMaco2021 -D maco -e \"DROP TABLE IF EXISTS so_categoria_gr_marca; DROP TABLE IF EXISTS so_categoria_gr; DELETE FROM migrations WHERE migration='2026_05_21_161801_create_so_categoria_gr_table'; SELECT migration FROM migrations;\")",
+      "PowerShell(composer dump-autoload --no-dev 2>&1)",
+      "PowerShell(php artisan db:seed --class=ComisionesV2Seeder)"
+    ]
+  }
+}

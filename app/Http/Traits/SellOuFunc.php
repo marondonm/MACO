@@ -70,39 +70,133 @@ trait SellOuFunc
             return $res[0]->id;
         } catch (Exception $e) {
             var_dump($marca);
-            dd($e);   
-        }        
-        
+            dd($e);
+        }
+
+    }
+
+    /**
+     * F3: Asigna un segmento al producto a partir del nombre que viene en el Excel.
+     * Si el segmento no existe para esa marca, se crea automáticamente.
+     */
+    public function procesar_segmento_producto($id_producto, $nombre_segmento, $nombre_marca)
+    {
+        $nombre_segmento = strtoupper(trim((string)$nombre_segmento));
+        $nombre_marca    = strtoupper(trim((string)$nombre_marca));
+
+        if ($nombre_segmento === '' || $nombre_marca === '') return null;
+
+        $marca = DB::table('so_marca')
+            ->whereRaw('UPPER(TRIM(marca)) = ?', [$nombre_marca])
+            ->first();
+        if (!$marca) return null;
+
+        $segmento = DB::table('so_segmento')
+            ->where('id_marca', $marca->id)
+            ->whereRaw('UPPER(TRIM(nombre)) = ?', [$nombre_segmento])
+            ->first();
+
+        if (!$segmento) {
+            $idSegmento = DB::table('so_segmento')->insertGetId([
+                'id_marca'   => $marca->id,
+                'nombre'     => $nombre_segmento,
+                'activo'     => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } else {
+            $idSegmento = $segmento->id;
+        }
+
+        DB::table('so_products')
+            ->where('id', $id_producto)
+            ->where(function($q) use ($idSegmento) {
+                $q->whereNull('id_segmento')->orWhere('id_segmento', '<>', $idSegmento);
+            })
+            ->update(['id_segmento' => $idSegmento]);
+
+        return $idSegmento;
+    }
+
+    /**
+     * F3: Verifica que la marca del Excel tenga al menos una categoría asignada en BD.
+     * Si no tiene, devuelve un mensaje listo para mostrar como advertencia.
+     * No corrige nada automáticamente — solo reporta. Idempotente.
+     */
+    public function validar_marca_tiene_categoria($nombre_marca)
+    {
+        $nombre_marca = strtoupper(trim((string)$nombre_marca));
+        if ($nombre_marca === '') return null;
+
+        $marca = DB::table('so_marca')
+            ->whereRaw('UPPER(TRIM(marca)) = ?', [$nombre_marca])
+            ->first();
+        if (!$marca) return null;
+
+        $tieneCategoria = DB::table('so_categoria_gr_marca')
+            ->where('id_marca', $marca->id)
+            ->exists();
+
+        if (!$tieneCategoria) {
+            return "La marca '{$nombre_marca}' no tiene categoría asignada en BD. "
+                 . "Asígnela en 'SellOut > Configurar > Categorías Gte. Reg.' para que aparezca en los reportes de cobertura del Gerente Regional.";
+        }
+
+        return null;
     }
 
     public function fecha_porcen($opx)
     {
         $where = "";
         $porce = "";
-        if($opx==''){
-            $where      = $this->where_f($opx);
-            $newdate    = $this->ValFecha(Carbon::now()->subMonth(1));
-            $mes        = explode(' ',$newdate);
-            $fecha      = $this->fecha($mes,1);
-            $porce      = "IFNULL(porcen_ventas('".$fecha."','".$fecha."',SUM(s_vendidos)),0) AS porcentaje";
-        }else{
-            if(is_array($opx)){
-                $porce  = "IFNULL(porcen_ventas('".$opx[0]."','".$opx[1]."',SUM(s_vendidos)),0) AS porcentaje";
-            }else{
-
-                $fech1  = $this->ValFecha(Carbon::now()->subMonth($opx)); //->format("m Y");
-                $fech2  = $this->ValFecha(Carbon::now()->subMonth(1)); //->format("m Y");
-
-                $mes1   = explode(' ',$fech1);
-                $mes2   = explode(' ',$fech2);
-                $fech1  = $this->fecha($mes1,1);
-                $fech2  = $this->fecha($mes2,1);
-                $porce  = "IFNULL(porcen_ventas('".$fech1."','".$fech2."',SUM(s_vendidos)),0) AS porcentaje";
-                $opx    = [$fech1,$fech2];
+        
+        if ($opx == '') {
+            // Último mes por defecto
+            $newdate = $this->ValFecha(Carbon::now()->subMonth(1));
+            $mes = explode(' ', $newdate);
+            
+            $fecha_desde = $this->fecha($mes, 1, true);   // 2026-04-01
+            $fecha_hasta = $this->fecha($mes, 1, false);  // 2026-04-30
+            
+            $where = "fecha BETWEEN '" . $fecha_desde . "' AND '" . $fecha_hasta . "'";
+            $porce = "IFNULL(porcen_ventas('" . $fecha_desde . "','" . $fecha_hasta . "',SUM(s_vendidos)),0) AS porcentaje";
+            
+        } elseif (is_array($opx)) {
+            // Rango de fechas desde el formulario [f1, f2]
+            // f1 y f2 vienen como "2026-04-30" (YYYY-MM-DD)
+            
+            $fecha_desde = $opx[0];  // Ya está en formato correcto
+            $fecha_hasta = $opx[1];  // Ya está en formato correcto
+            
+            // Ajustar: si es el mismo día, buscar todo el mes
+            // o usar el rango exacto si son días diferentes
+            if ($fecha_desde == $fecha_hasta) {
+                // Mismo día = buscar todo el mes de esa fecha
+                $anio_mes = substr($fecha_desde, 0, 7); // "2026-04"
+                $where = "DATE_FORMAT(fecha, '%Y-%m') = '" . $anio_mes . "'";
+            } else {
+                // Rango específico
+                $where = "fecha BETWEEN '" . $fecha_desde . "' AND '" . $fecha_hasta . "'";
             }
-            $where  = $this->where_f($opx,1);
+            
+            $porce = "IFNULL(porcen_ventas('" . $fecha_desde . "','" . $fecha_hasta . "',SUM(s_vendidos)),0) AS porcentaje";
+            
+        } else {
+            // Últimos N meses (1, 3, 6 meses)
+            $fech1 = $this->ValFecha(Carbon::now()->subMonth($opx));
+            $fech2 = $this->ValFecha(Carbon::now()->subMonth(1));
+
+            $mes1 = explode(' ', $fech1);
+            $mes2 = explode(' ', $fech2);
+            
+            $fecha_desde = $this->fecha($mes1, 1, true);
+            $fecha_hasta = $this->fecha($mes2, 1, false);
+            
+            $where = "fecha BETWEEN '" . $fecha_desde . "' AND '" . $fecha_hasta . "'";
+            $porce = "IFNULL(porcen_ventas('" . $fecha_desde . "','" . $fecha_hasta . "',SUM(s_vendidos)),0) AS porcentaje";
         }
-        return ['where'=>$where,'por'=>$porce];
+        
+        return ['where' => $where, 'por' => $porce];
     }
 
     public function color()
@@ -112,60 +206,83 @@ trait SellOuFunc
         return $color;
     }
 
-    public function fecha($fecha,$op=0)
+    public function fecha($fecha, $op = 0, $primer_dia = true)
     {
-        $mesx=strtoupper($fecha[0]);
-        if($op==0){
-           $meses=[
-            'ENERO'     => '01-31',
-            'FEBRERO'   => '02-28',
-            'MARZO'     => '03-31',
-            'ABRIL'     => '04-30',
-            'MAYO'      => '05-31',
-            'JUNIO'     => '06-30',
-            'JULIO'     => '07-31',
-            'AGOSTO'    => '08-31',
-            'SEPTIEMBRE'=> '09-30',
-            'OCTUBRE'   => '10-31',
-            'NOVIEMBRE' => '11-30',
-            'DICIEMBRE' => '12-31' 
-            ];
-        }else{
-            $meses=[
-            '01'    => '01-31',
-            '02'    => '02-28',
-            '03'    => '03-31',
-            '04'    => '04-30',
-            '05'    => '05-31',
-            '06'    => '06-30',
-            '07'    => '07-31',
-            '08'    => '08-31',
-            '09'    => '09-30',
-            '10'    => '10-31',
-            '11'    => '11-30',
-            '12'    => '12-31' 
-            ];
+        // Si $fecha ya es string YYYY-MM-DD, devolverlo
+        if (is_string($fecha) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+            return $fecha;
         }
         
-        //dd($meses[$mesx]);
-        return trim($fecha[1]).'-'.$meses[$mesx];
+        // Si es array con formato ["Abril", "2026"]
+        if (is_array($fecha) && count($fecha) >= 2) {
+            $mesx = strtoupper($fecha[0]);
+            $anio = trim($fecha[1]);
+        } else {
+            // Fallback: intentar parsear
+            return date('Y-m-d');
+        }
+        
+        // Mapeo de nombres de meses a números
+        $meses_num = [
+            'ENERO'     => '01', 'FEBRERO'   => '02', 'MARZO'     => '03',
+            'ABRIL'     => '04', 'MAYO'      => '05', 'JUNIO'     => '06',
+            'JULIO'     => '07', 'AGOSTO'    => '08', 'SEPTIEMBRE'=> '09',
+            'OCTUBRE'   => '10', 'NOVIEMBRE' => '11', 'DICIEMBRE' => '12',
+            '01'        => '01', '02'        => '02', '03'        => '03',
+            '04'        => '04', '05'        => '05', '06'        => '06',
+            '07'        => '07', '08'        => '08', '09'        => '09',
+            '10'        => '10', '11'        => '11', '12'        => '12'
+        ];
+        
+        $mes = $meses_num[$mesx] ?? date('m');
+        
+        if ($primer_dia) {
+            return $anio . '-' . $mes . '-01';
+        } else {
+            $ultimo_dia = date('t', strtotime($anio . '-' . $mes . '-01'));
+            return $anio . '-' . $mes . '-' . $ultimo_dia;
+        }
     }
 
-    public function where_f($fechax,$op=0)
+    public function where_f($fechax, $op = 0)
     {
-        $wherex="";
-        if($op!=0){
-            if(is_array($fechax)){
-                $wherex  = "fecha between '".$fechax[0]."' and '".$fechax[1]."' ";
-            }else{
-                $wherex  = "fecha='".$fechax."'";
+        $wherex = "";
+        
+        // Si la opción es manual (9) o por selección de mes (10)
+        // $fechax vendrá como ['YYYY-MM-DD', 'YYYY-MM-DD'] desde el controlador
+        if ($op == 9 || $op == 10) {
+            if (is_array($fechax) && count($fechax) == 2) {
+                $wherex = "so.fecha BETWEEN '" . $fechax[0] . "' AND '" . $fechax[1] . "'";
             }
-        }else{
-            $newdate    = $this->ValFecha(Carbon::now()->subMonth(1));//->format("m Y");
-            $mes        = explode(' ',$newdate);
-            $fecha      = $this->fecha($mes,1);
-            $wherex     = "fecha='".$fecha."'";
+        } 
+        // Si son opciones automáticas (Último mes, trimestre, etc.)
+        elseif ($op != 0) {
+            $fecha_fin = Carbon::now()->format('Y-m-d');
+            $fecha_inicio = "";
+
+            switch ($op) {
+                case 1: // Último mes (30 días atrás hasta hoy)
+                    $fecha_inicio = Carbon::now()->subMonth(1)->format('Y-m-d');
+                    break;
+                case 3: // Último trimestre
+                    $fecha_inicio = Carbon::now()->subMonths(3)->format('Y-m-d');
+                    break;
+                case 6: // Último semestre
+                    $fecha_inicio = Carbon::now()->subMonths(6)->format('Y-m-d');
+                    break;
+            }
+            
+            $wherex = "so.fecha BETWEEN '" . $fecha_inicio . "' AND '" . $fecha_fin . "'";
+        } 
+        // Caso por defecto (si op es 0)
+        else {
+            $newdate = $this->ValFecha(Carbon::now()->subMonth(1));
+            $mes = explode(' ', $newdate);
+            $fecha_desde = $this->fecha($mes, 1, true);
+            $fecha_hasta = $this->fecha($mes, 1, false);
+            $wherex = "so.fecha BETWEEN '" . $fecha_desde . "' AND '" . $fecha_hasta . "'";
         }
+        
         return $wherex;
     }
 

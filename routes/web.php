@@ -155,3 +155,63 @@ Route::get('listcomi','ComisionController@listar');
 Route::post('calculo_comision','ComisionController@calculo_comision');
 Route::post('update_prod_com','ComisionController@update_prod_com');
 Route::post('comision_update','ComisionController@guardar');
+
+
+Route::get('/maco', function () {
+    return view('inicio'); // o redirige: return redirect('/');
+});
+
+Route::get('/maco', function () {
+    return redirect('/');  // Redirige a la página de inicio
+});
+
+// F1 - Configuración de Comisiones v2: Segmentos
+Route::get('segmentos',    'SegmentoController@index');
+Route::get('listsegmento', 'SegmentoController@listar');
+Route::post('segmentoadd', 'SegmentoController@guardar');
+Route::post('segmentodel', 'SegmentoController@eliminar');
+
+// F1 - Configuración de Comisiones v2: Categorías Gerente Regional
+Route::get('categoriasgr',  'CategoriaGrController@index');
+Route::get('listcatgr',     'CategoriaGrController@listar');
+Route::get('catgrmarcas',   'CategoriaGrController@listarMarcas');
+Route::post('catgradd',     'CategoriaGrController@guardar');
+Route::post('catgrdel',     'CategoriaGrController@eliminar');
+
+// F1 - Configuración de Comisiones v2: Incentivos por Marca
+Route::get('incentivos',         'IncentivoMarcaController@index');
+Route::get('listincentivo',      'IncentivoMarcaController@listar');
+Route::get('segmentospormarca',  'IncentivoMarcaController@segmentosPorMarca');
+Route::post('incentivoadd',      'IncentivoMarcaController@guardar');
+Route::post('incentivodel',      'IncentivoMarcaController@eliminar');
+
+// F1 - Configuración de Comisiones v2: Cuotas de Tienda (entrada manual)
+Route::get('cuotas',    'CuotaTiendaController@index');
+Route::get('listcuota', 'CuotaTiendaController@listar');
+Route::post('cuotaadd', 'CuotaTiendaController@guardar');
+Route::post('cuotadel', 'CuotaTiendaController@eliminar');
+
+// F2 - Importación masiva de Cuotas por Excel
+Route::get('cuotas-importar',       'CuotaImportController@index');
+Route::get('cuotas-plantilla',      'CuotaImportController@plantilla');
+Route::post('cuotas-previsualizar', 'CuotaImportController@previsualizar');
+Route::post('cuotas-confirmar',     'CuotaImportController@confirmar');
+
+// F4 - Comisiones v2 (nuevo cálculo aislado)
+Route::get('comisionesv2',          'ComisionV2Controller@index');
+Route::get('comisionesv2-cargar',   'ComisionV2Controller@cargar');
+Route::post('comisionesv2-calcular','ComisionV2Controller@calcular');
+Route::get('comisionesv2-detalle',  'ComisionV2Controller@detalle');
+Route::get('comisionesv2-exportar', 'ComisionV2Controller@exportar');
+
+// F5 - Reporte Cobertura Gerente Regional
+Route::get('cobertura-gr',                 'CoberturaGRController@index');
+Route::get('cobertura-gr-resumen',         'CoberturaGRController@resumen');
+Route::get('cobertura-gr-detalle',         'CoberturaGRController@detalle');
+Route::get('cobertura-gr-export-resumen',  'CoberturaGRController@exportarResumen');
+Route::get('cobertura-gr-export-detalle',  'CoberturaGRController@exportarDetalle');
+
+// F6 - Reporte Comisión por Compañía (para RRHH)
+Route::get('comision-compania',          'ComisionCompaniaController@index');
+Route::get('comision-compania-obtener',  'ComisionCompaniaController@obtener');
+Route::get('comision-compania-exportar', 'ComisionCompaniaController@exportar');

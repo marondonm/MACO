@@ -48,36 +48,59 @@
                     </div>
                     @endforeach
                 @endif
+                @if(isset($res['warnings']) && is_array($res['warnings']) && count($res['warnings']) > 0)
+                    <div class="alert alert-warning" role="alert">
+                        <strong><i class="fas fa-exclamation-triangle"></i> Advertencias (no bloquean la carga):</strong>
+                        <ul class="mb-0 mt-2">
+                            @foreach ($res['warnings'] as $warn)
+                                <li>{{ $warn }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
             @endforeach
         @endif
+        
         <form method="post" action="{{url('cargar')}}" enctype="multipart/form-data" id="sellout">
-        @csrf
-        <input id="excel" name="excel[]" type="file" required="required" multiple>
-        <br><br>
-        <button type="submit" value="Enviar" class="btn btn-success" id="enviar" ><i class="fas fa-paper-plane"></i> Enviar</button>
-    </form>
+            @csrf
+            
+            <!-- NUEVO: Campo de fecha de corte -->
+            <div class="form-group mb-3">
+                <label for="fecha_corte"><strong>Fecha del Corte:</strong></label>
+                <input type="date" id="fecha_corte" name="fecha_corte" class="form-control" required 
+                       max="{{ date('Y-m-d') }}" style="max-width: 300px;">
+                <small class="form-text text-muted">
+                    Selecciona la fecha específica del corte de ventas (ej: 15/08/2025 para corte del 15 de agosto)
+                </small>
+            </div>
+            
+            <div class="form-group">
+                <label for="excel"><strong>Archivos Excel:</strong></label>
+                <input id="excel" name="excel[]" type="file" required="required" multiple>
+            </div>
+            
+            <br>
+            <button type="submit" value="Enviar" class="btn btn-success" id="enviar" >
+                <i class="fas fa-paper-plane"></i> Enviar
+            </button>
+        </form>
     </div>
 </div>
 
+<!-- Modal de espera igual que antes... -->
 <div class="modal" tabindex="-1" role="dialog" id="espera">
     <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
         <div class="modal-content">
-            <div class="modal-header">                
-            </div>
+            <div class="modal-header"></div>
             <div class="modal-body">
                 <div class="container-fluid">
                     <div class="row">
-                        <div class="col-md-8">
-                            Por favor espere
-                        </div>
-                        <div class="col-md-4 text-center"> 
-                            <i class='fa fa-spin fa-hourglass'></i>
-                        </div>
+                        <div class="col-md-8">Por favor espere</div>
+                        <div class="col-md-4 text-center"><i class='fa fa-spin fa-hourglass'></i></div>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">                
-            </div>
+            <div class="modal-footer"></div>
         </div>
     </div>
 </div>
@@ -86,15 +109,12 @@
 
 @section('script')
 <script type="text/javascript">
-
     $(document).ready(function() {
-
         setTimeout(function() { 
             $(".alert-success").alert('close');
             $(".alert-success").alert('dispose')
         }, 10000);
         
-
         $('#SellO').addClass('active');
         $('#SellO').removeClass('collapsed');
         $('#collapsePages').addClass('show');
@@ -124,31 +144,34 @@
             language: 'es',
             showUpload: false,
             allowedFileExtensions: ['xlsx'],
-            preferIconicPreview: true, // this will force thumbnails to display icons for following file extensions
-            previewFileIconSettings: { // configure your icon file extensions
+            preferIconicPreview: true,
+            previewFileIconSettings: {
                 'xls': '<i class="fas fa-file-excel text-success"></i>'    
             },
-            previewFileExtSettings: { // configure the logic for determining icon file extensions
+            previewFileExtSettings: {
                 'xls': function(ext) {
                     return ext.match(/(xls|xlsx)$/i);
                 }
             }
         });
 
-        
         $('#sellout').submit(function( event ) {
-            var fileInput = $.trim($('#excel').val());            
-            if (!fileInput || fileInput == '') 
+            var fileInput = $.trim($('#excel').val());
+            var fechaCorte = $.trim($('#fecha_corte').val());
+            
+            if (!fileInput || fileInput == '' || !fechaCorte || fechaCorte == '') 
             {
                 event.preventDefault();
+                if(!fechaCorte || fechaCorte == '') {
+                    alert('Debe seleccionar la fecha del corte');
+                    $('#fecha_corte').focus();
+                }
                 return;                
             }
             $('#enviar').attr('disabled',true);   
             $('#espera').modal({backdrop: 'static', keyboard: false});
             $('#espera').modal('show');
         });
-
-
-});
+    });
 </script>
 @endsection

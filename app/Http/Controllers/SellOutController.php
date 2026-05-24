@@ -25,25 +25,32 @@ class SellOutController extends Controller
 
     public function leer(Request $request)
     {
-
         ini_set('memory_limit', '-1');
         ini_set('max_execution_time', '300');
+
+        // NUEVO: Obtener fecha de corte del formulario (YYYY-MM-DD)
+        $fecha_corte = $request->input('fecha_corte');
+        
+        // Validar que la fecha esté presente
+        if (!$fecha_corte) {
+            return redirect('sellout')->with('error', 'Debe seleccionar la fecha del corte');
+        }
 
         $respuesta = [];
         foreach($request->file('excel') as $file)
         {
             $nombre             = $file->getClientOriginalName();
             $rows               = Excel::toCollection(new ExcelImport, $file);
-            $result             = $this->procesar_data($rows[0]);
+            // NUEVO: Pasar fecha_corte al método procesar_data
+            $result             = $this->procesar_data($rows[0], $fecha_corte);
             $result['archivo']  = "Archivo: ".$nombre;
             $respuesta[]        = $result;
         }
 
-        //$rows = Excel::toCollection(new ExcelImport, $request->file('excel'));
         return redirect('sellout')->with('resultados',$respuesta);
     }
 
-    function procesar_data($data)
+    function procesar_data($data, $fecha_corte = null)
     {
         $cont=0;
         $error=0;
@@ -54,13 +61,18 @@ class SellOutController extends Controller
         $cod_consultor="";
         $nom_consultor="";
         $mes_anio="";
+
+        // F3: warnings de validación de categoría (col S del Excel). Deduplicados por marca+categoría.
+        $warnings = [];
+        $warning_hashes = [];
+
         foreach ($data as $row)
         {
             if($cont==0)
             {
                 $cod_tienda = $row[0];
                 $nom_tienda = (isset($row[1]))?$row[1]:'';
-                $mes_anio   = explode(" ",$row[4]);
+                $mes_anio   = explode(" ",$row[4]);  // "AGOSTO 2025" del Excel (solo referencia)
             }
             if($cont==3)
             {
@@ -85,14 +97,16 @@ class SellOutController extends Controller
                             'ml'            => $row[8]
                         ]);
 
-                        //if($id_p == 1296 || $id_p == 1284) dd($cod_consultor);
                         $id_con_reg = DB::table('so_consultores')->select('id_cr')->where('codigo',$cod_consultor)->first();
+
+                        // NUEVO: Usar fecha_corte específica en lugar de calcular último día del mes
+                        $fecha_registro = $fecha_corte; // Formato YYYY-MM-DD del formulario
 
                         $data_busca  =  [
                                             'id_producto'   => $id_p,
                                             'cod_tienda'    => $cod_tienda,
                                             'cod_consultor' => $cod_consultor,
-                                            'fecha'         => $this->fecha($mes_anio)
+                                            'fecha'         => $fecha_registro,  // Fecha específica del corte
                                         ];
                         $data_insert = [
                                 'pvs'           => $row[7],
@@ -101,12 +115,29 @@ class SellOutController extends Controller
                                 'valor_und'     => $row[11],
                                 'total_pagar'   => $row[12],
                                 'monto_bs'      => (isset($row[13]))?$row[13]:0,
-                                's_vendidos'    => floatval($row[9]) * floatval($row[7]), //$row[14],
+                                's_vendidos'    => floatval($row[9]) * floatval($row[7]),
                                 'inventario'    => (isset($row[16]))?$row[16]:0,
                                 'id_coor_reg'   => $id_con_reg->id_cr
                             ];
 
+                        // updateOrInsert: Si existe registro con misma fecha → actualiza, si no → inserta
                         DB::table('so_sellout')->updateOrInsert($data_busca,$data_insert);
+
+                        // F3: Procesar columna R (segmento) si viene en el Excel
+                        $segmento_xls = isset($row[17]) ? trim((string)$row[17]) : '';
+                        if ($segmento_xls !== '') {
+                            $this->procesar_segmento_producto($id_p, $segmento_xls, $row[4]);
+                        }
+
+                        // F3: Validar que la marca tenga categoría asignada (deducida por la asignación marca->categoría en BD)
+                        $w = $this->validar_marca_tiene_categoria($row[4]);
+                        if ($w !== null) {
+                            $hash = md5('marca_sin_cat|' . strtoupper(trim((string)$row[4])));
+                            if (!isset($warning_hashes[$hash])) {
+                                $warnings[] = $w;
+                                $warning_hashes[$hash] = true;
+                            }
+                        }
 
                         $con_c += intval($row[9]);
                     }
@@ -122,6 +153,7 @@ class SellOutController extends Controller
         }
         $mensaje['sucess']   = "Unidades Vendidas: ".$con_c." - Consultor(a): ".$cod_consultor."-".$nom_consultor." Tienda: ".$cod_tienda."-".$nom_tienda;
         $mensaje['error']    = ($error==1) ? $msg_e : "";
+        $mensaje['warnings'] = $warnings;
 
         return $mensaje;
     }
@@ -524,40 +556,97 @@ class SellOutController extends Controller
         return Excel::download(new VtasTiendaMarcaExports($registros), 'Ventas x Tienda x Producto_'.$fecha.'.xlsx');
     }
 
-    public function reporte_sellout(Request $request)
+   public function reporte_sellout(Request $request)
     {
-        $opx    = (isset($request['opc']))?$request['opc']:'';
-        $dato   = $this->fecha_porcen($opx);
+        // Capturamos los parámetros de la petición
+        $opx = $request->input('opc', '');
+        $f1  = $request->input('f1');
+        $f2  = $request->input('f2');
+
+        // Si recibimos fechas manuales (f1 y f2), preparamos el parámetro para el Trait
+        // De lo contrario, usamos la opción directa (1, 3, 6, etc.)
+        $fecha_param = ($f1 && $f2) ? [$f1, $f2] : $opx;
+
+        // Obtenemos la cláusula WHERE generada por el Trait
+        // Nota: Asegúrate de que 'fecha_porcen' o 'where_f' sea la que procesa el array
+        $dato = $this->fecha_porcen($fecha_param);
 
         try {
-
-            $res=DB::table('vw_reporte_sellout')
+            $res = DB::table('so_sellout as so')
+                ->selectRaw("
+                    so.cod_tienda,
+                    t.tienda,
+                    so.cod_consultor,
+                    c.nombres,
+                    c.apellidos,
+                    so.id_producto,
+                    p.cod_solomon,
+                    p.cod_mgta,
+                    p.producto,
+                    m.marca,
+                    l.linea,
+                    DATE_FORMAT(so.fecha, '%Y-%m') as mes_anio,
+                    SUM(so.und_vendidas) as und_vendidas, 
+                    SUM(so.s_vendidos) as s_vendidos
+                ")
+                ->leftJoin('so_tiendas as t', 't.codigo', '=', 'so.cod_tienda')
+                ->leftJoin('so_consultores as c', 'c.codigo', '=', 'so.cod_consultor')
+                ->leftJoin('so_products as p', 'p.id', '=', 'so.id_producto')
+                ->leftJoin('so_linea as l', 'l.id', '=', 'p.id_linea')
+                ->leftJoin('so_marca as m', 'm.id', '=', 'l.id_marca')
                 ->whereRaw($dato['where'])
+                ->groupBy(
+                    'so.cod_tienda', 
+                    't.tienda', 
+                    'so.cod_consultor', 
+                    'c.nombres', 
+                    'c.apellidos',
+                    'so.id_producto', 
+                    'p.cod_solomon', 
+                    'p.cod_mgta', 
+                    'p.producto',
+                    'm.marca', 
+                    'l.linea', 
+                    'mes_anio'
+                )
+                ->orderBy('mes_anio', 'desc')
+                ->orderBy('t.tienda', 'asc')
                 ->get();
 
             $response = ["success" => true, "data" => $res];
-        }
-        catch (Exception $ex)
-        {
+        } catch (Exception $ex) {
             $response = ["success" => false, "mensaje" => $ex->getMessage()];
         }
-        return $response;
+
+        return response()->json($response);
     }
 
     public function reporte_sellout_xls(Request $request)
     {
-        $opc    = (isset($request['opc']))?$request['opc']:1;
-        $dato   = $this->fecha_porcen($opc);
-        $fecha  = date('Y-m-d_His');
+        // 1. Capturamos todos los posibles parámetros
+        $opc = $request->input('opc', 1);
+        $f1  = $request->input('f1');
+        $f2  = $request->input('f2');
 
-        $registros  = DB::table('vw_reporte_sellout')
+        // 2. Lógica de decisión: Si f1 y f2 existen, mandamos el array al Trait
+        // Esto es lo que garantiza que el Excel use el filtro de abril 2026
+        $fecha_param = ($f1 && $f2) ? [$f1, $f2] : $opc;
+
+        // 3. Obtenemos el WHERE usando tu función analizada fecha_porcen
+        $dato = $this->fecha_porcen($fecha_param);
+        
+        $fecha_archivo = date('Y-m-d_His');
+
+        // 4. Ejecutamos la consulta a la vista usando el WHERE generado
+        $registros = DB::table('vw_reporte_sellout')
                     ->whereRaw($dato['where'])
                     ->get();
-        /*Si no coloco estas lineas Falla*/
-        ob_end_clean();
+
+        // Limpieza de buffer para evitar archivos corruptos
+        if (ob_get_contents()) ob_end_clean();
         ob_start();
-        /*Si no coloco estas lineas Falla*/
-        return Excel::download(new SelloutExports($registros), 'SELLOUT_'.$fecha.'.xlsx');
+
+        return Excel::download(new SelloutExports($registros), 'SELLOUT_'.$fecha_archivo.'.xlsx');
     }
     
     public function reporte_inventario_xls(Request $request)

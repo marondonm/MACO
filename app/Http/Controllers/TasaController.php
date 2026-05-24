@@ -28,34 +28,38 @@ class TasaController extends Controller
 
     public function guardar(Request $request)
     {
-        dd($request);
+        $validator = Validator::make($request->all(), [
+            'tasax'  => 'required|numeric|min:0',
+            'fecha2' => 'required|date',
+        ]);
+        if ($validator->fails()) {
+            return ['success' => false, 'mensaje' => 'Tasa y Fecha son obligatorios'];
+        }
+
     	try
 		{
             if($request['idx']=="")
             {
-                $fech2  = Carbon::now()->subMonth(1)->format("m Y");
-                $mes2   = explode(' ',$fech2);
-                $fech2  = $this->fecha($mes2,1);
-
                 $datos = [
-                        'tasa'    => $request['tasax'],
-                        'fecha'   => $fech2
-                    ];
+                    'tasa'  => $request['tasax'],
+                    'fecha' => $request['fecha2'],
+                ];
                 DB::table('so_tasa')->insert($datos);
 
                 $mensaje = 'Valor de la Tasa($) guardado satisfactoriamente';
-                //$this->guardarLog(\Session::get('id'),'Creo una Nueva Tasa($) con con los siguientes datos: '.json_encode($datos),'C');
+                $this->guardarLog(\Session::get('id'),'Creó tasa: '.json_encode($datos),'C');
             }
             else
             {
                 DB::table('so_tasa')
                     ->where('id', $request['idx'])
                     ->update([
-                        'tasa'    => $request['tasax']
+                        'tasa'  => $request['tasax'],
+                        'fecha' => $request['fecha2'],
                     ]);
 
                 $mensaje ='Valor de la Tasa($) actualizado satisfactoriamente';
-                //$this->guardarLog(\Session::get('id'),'Actualizo un Registro Sanitario con los siguientes datos: '.json_encode(['tasa'=>$request['tasax']]),'U');
+                $this->guardarLog(\Session::get('id'),'Actualizó tasa id='.$request['idx'].': '.json_encode(['tasa'=>$request['tasax'],'fecha'=>$request['fecha2']]),'U');
             }
             $response=['success'=>true,'mensaje'=>$mensaje];
         }

@@ -82,6 +82,12 @@
                                     <a class="dropdown-item small" href="{{url('vtas_tiendas_marca')}}">
                                         Ventas por Tienda y Marca
                                     </a>
+                                    <a class="dropdown-item small" href="{{url('cobertura-gr')}}">
+                                        Cobertura Gte. Regional
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('comision-compania')}}">
+                                        Comisión por Compañía (RRHH)
+                                    </a>
                                 </div>
                             </li>
                         </ul>
@@ -99,6 +105,26 @@
                                     <a class="dropdown-item small" href="{{url('linea')}}">
                                         <i class="fas fa-tag"></i>
                                         Lineas
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('segmentos')}}">
+                                        <i class="fas fa-puzzle-piece"></i>
+                                        Segmentos
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('categoriasgr')}}">
+                                        <i class="fas fa-layer-group"></i>
+                                        Categorías Gte. Reg.
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('incentivos')}}">
+                                        <i class="fas fa-gift"></i>
+                                        Incentivos por Marca
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('cuotas')}}">
+                                        <i class="fas fa-bullseye"></i>
+                                        Cuotas de Tienda
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('cuotas-importar')}}">
+                                        <i class="fas fa-file-upload"></i>
+                                        Importar Cuotas (Excel)
                                     </a>
                                     <a class="dropdown-item small" href="{{url('productos')}}">
                                         <i class="fas fa-cubes"></i>
@@ -123,6 +149,10 @@
                                     <a class="dropdown-item small" href="{{url('comisiones')}}">
                                         <i class="fas fa-dollar-sign"></i>
                                         Comisiones
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('comisionesv2')}}">
+                                        <i class="fas fa-calculator"></i>
+                                        Comisiones v2 (Nuevo)
                                     </a>
                                 </div>
                             </li>

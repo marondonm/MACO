@@ -72,7 +72,8 @@
                                 <div class="text-muted">Copyright &copy; 2021 - {{ date("Y") }}
                                 </div>
                                 <div>
-                                    Desarrollado por <a href="mailto:yorianlara@gmail.com"> Yorian Lara</a>
+                                    Desarrollado por <a href="mailto:yorianlara@gmail.com">Yorian Lara</a>
+                                    y Actualizado por <a href="mailto:sistemasclaude@macosarto.com">Miguel Rondón</a>
                                 </div>
                             </div>
                         </div>
