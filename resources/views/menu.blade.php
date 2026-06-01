@@ -57,6 +57,10 @@
                         <div class="sb-nav-link-icon"><i class="fas fa-upload"></i></div>
                             Cargar
                         </a>
+                        <a class="nav-link" href="{{ url('validador') }}">
+                        <div class="sb-nav-link-icon"><i class="fas fa-check-double"></i></div>
+                            Validar Carga
+                        </a>
                     @endif
 {{--                    <div class="sb-sidenav-menu-heading">Reportes</div>
                         <a class="nav-link" href="{{url('com_pto_cons')}}">
@@ -141,6 +145,10 @@
                                     <a class="dropdown-item small" href="{{url('consultores')}}">
                                         <i class="fas fa-users"></i>
                                         Consultoras
+                                    </a>
+                                    <a class="dropdown-item small" href="{{url('formaspago')}}">
+                                        <i class="fas fa-money-check-alt"></i>
+                                        Formas de Pago
                                     </a>
                                     <a class="dropdown-item small" href="{{url('tasas')}}">
                                         <i class="fas fa-dollar-sign"></i>

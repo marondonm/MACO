@@ -36,6 +36,8 @@
                             <th data-field="tienda" data-sortable="true">TIENDA</th>
                             <th data-field="cadena" data-sortable="true">CADENA</th>
                             <th data-field="region" data-sortable="true">REGIÓN</th>
+                            <th data-field="coord_reg" data-sortable="true">COORDINADOR REGIONAL</th>
+                            <th data-field="id_coor_reg" data-visible="false">IDCR</th>
                             <th data-field="actions" class="td-actions text-center" data-events="operateEvents" data-formatter="operateFormatter">ACCIONES</th>
                         </tr>
                     </thead>
@@ -80,8 +82,20 @@
                             </select>
                         </div>
                         <div class="form-group col-md-6">
-                            <label for="departamento">Tienda</label>  
-                            <input type="text" name="tiendax" id="tiendax" class="form-control" maxlength="255" placeholder="Nombre de la tienda" required>                             
+                            <label for="departamento">Tienda</label>
+                            <input type="text" name="tiendax" id="tiendax" class="form-control" maxlength="255" placeholder="Nombre de la tienda" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-12">
+                            <label for="coord_reg">Coordinador Regional (Gerente)</label>
+                            <select name="coord_reg" id="coord_reg" class="form-control">
+                                <option value="">-- Sin asignar --</option>
+                                @foreach($coordinadores as $cr)
+                                    <option value="{{$cr->id}}">{{ trim($cr->nombre_cr) }}</option>
+                                @endforeach
+                            </select>
+                            <small class="text-muted">El gerente regional que supervisa esta tienda. Se usa para los reportes de cobertura y validación de cuotas.</small>
                         </div>
                     </div>
                 </div>
@@ -133,6 +147,7 @@
                 $('#tiendax').val(row.tienda);
                 $("select#region option").each(function(){this.selected = (this.text == row.region);});
                 $("select#cadena option").each(function(){this.selected = (this.text == row.cadena);});
+                $('#coord_reg').val(row.id_coor_reg || '');
                 $('#RegModal').modal({backdrop: 'static', keyboard: false});
             },
             'click .remove': function (e, value, row, index) {

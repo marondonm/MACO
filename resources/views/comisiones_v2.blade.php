@@ -66,12 +66,13 @@
     function renderResumen(stats, info) {
         var html = '<div class="card mb-4"><div class="card-header bg-light"><i class="fas fa-chart-bar"></i> Resumen del cálculo</div><div class="card-body">';
         html += '<div class="row text-center">';
-        html += '<div class="col-md-2"><div class="border rounded p-2"><h4 class="mb-0">' + (info.procesadas || 0) + '</h4><small>Filas procesadas</small></div></div>';
-        html += '<div class="col-md-2"><div class="border rounded p-2 border-warning"><h4 class="mb-0 text-warning">' + (info.omitidas || 0) + '</h4><small>Omitidas (sin cuota)</small></div></div>';
-        html += '<div class="col-md-2"><div class="border rounded p-2 border-success"><h4 class="mb-0 text-success">$' + Number(stats.total_base || 0).toFixed(2) + '</h4><small>Comisión Base ($)</small></div></div>';
-        html += '<div class="col-md-2"><div class="border rounded p-2 border-info"><h4 class="mb-0 text-info">$' + Number(stats.total_incentivo || 0).toFixed(2) + '</h4><small>Incentivos ($)</small></div></div>';
-        html += '<div class="col-md-2"><div class="border rounded p-2 border-primary"><h4 class="mb-0 text-primary">$' + Number(stats.total_usd || 0).toFixed(2) + '</h4><small>Total Pagado ($)</small></div></div>';
-        html += '<div class="col-md-2"><div class="border rounded p-2"><h4 class="mb-0">Bs ' + Number(stats.total_bs || 0).toLocaleString('es-VE') + '</h4><small>Total (Bs)</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2"><h4 class="mb-0">' + (info.procesadas || 0) + '</h4><small>Filas procesadas</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-dark"><h4 class="mb-0">' + Number(stats.total_unidades || 0).toLocaleString('es-VE') + '</h4><small>Unidades vendidas</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-warning"><h4 class="mb-0 text-warning">' + (info.omitidas || 0) + '</h4><small>Omitidas (sin cuota)</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-success"><h4 class="mb-0 text-success">$' + Number(stats.total_base || 0).toFixed(2) + '</h4><small>Comisión Base ($)</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-info"><h4 class="mb-0 text-info">$' + Number(stats.total_incentivo || 0).toFixed(2) + '</h4><small>Incentivos ($)</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-primary"><h4 class="mb-0 text-primary">$' + Number(stats.total_usd || 0).toFixed(2) + '</h4><small>Total Pagado ($)</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2"><h4 class="mb-0">Bs ' + Number(stats.total_bs || 0).toLocaleString('es-VE') + '</h4><small>Total (Bs)</small></div></div>';
         html += '</div>';
         html += '<div class="mt-3 small"><strong>Tasa aplicada:</strong> ' + Number(info.tasa_aplicada || 0).toFixed(4) + ' Bs/$  ·  ';
         html += '<strong>Filas con incentivo aplicado:</strong> ' + (stats.filas_con_incentivo || 0);
@@ -106,13 +107,14 @@
         $.get("{{url('comisionesv2-detalle')}}", { mes: mes, anio: anio }, function(rows) {
             var html = '<div class="card mb-4"><div class="card-header bg-light"><i class="fas fa-table"></i> Detalle por consultora</div><div class="card-body">';
             html += '<table id="tabla-detalle" class="table table-sm table-striped table-hover"><thead><tr>';
-            html += '<th>Código</th><th>Consultor</th><th>Tienda</th><th class="text-right">Base ($)</th><th class="text-right">Incentivo ($)</th><th class="text-right">Total ($)</th><th class="text-right">Tasa</th><th class="text-right">Total (Bs)</th>';
+            html += '<th>Código</th><th>Consultor</th><th>Tienda</th><th class="text-right">Und.</th><th class="text-right">Base ($)</th><th class="text-right">Incentivo ($)</th><th class="text-right">Total ($)</th><th class="text-right">Tasa</th><th class="text-right">Total (Bs)</th>';
             html += '</tr></thead><tbody>';
             rows.forEach(function(r) {
                 html += '<tr>';
                 html += '<td>' + r.cod_consultor + '</td>';
                 html += '<td>' + r.consultor + '</td>';
                 html += '<td>' + r.tienda + '</td>';
+                html += '<td class="text-right">' + Number(r.unidades).toLocaleString('es-VE') + '</td>';
                 html += '<td class="text-right">$' + Number(r.comision_base_s).toFixed(2) + '</td>';
                 html += '<td class="text-right">$' + Number(r.comision_incentivo_s).toFixed(2) + '</td>';
                 html += '<td class="text-right"><strong>$' + Number(r.comision_total_s).toFixed(2) + '</strong></td>';

@@ -34,6 +34,12 @@
                             <th data-field="nombres" data-sortable="true">NOMBRES</th>
                             <th data-field="nombre_cr" data-sortable="true">COORD. REG.</th>
                             <th data-field="compania" data-sortable="true">COMPAÑIA</th>
+                            <th data-field="forma_pago" data-sortable="true">FORMA PAGO</th>
+                            <th data-field="id_forma_pago" data-visible="false">IDFP</th>
+                            <th data-field="banco" data-visible="false">BANCO</th>
+                            <th data-field="cuenta" data-visible="false">CUENTA</th>
+                            <th data-field="telefono" data-visible="false">TELEFONO</th>
+                            <th data-field="ciudad" data-visible="false">CIUDAD</th>
                             <th data-field="actions" class="td-actions text-center" data-events="operateEvents" data-formatter="operateFormatter">ACCIONES</th>
                         </tr>
                     </thead>
@@ -83,7 +89,6 @@
                         </div>
                     </div>
                     <div class="row">
-
                         <div class="form-group col-md-6">
                             <label for="area1">Nombres</label>
                             <input type="text" name="nombresx" class="form-control" id="nombresx" placeholder="Nombres" maxlength="100" required>
@@ -91,6 +96,37 @@
                         <div class="form-group col-md-6">
                             <label for="area1">Apellidos</label>
                             <input type="text" name="apellidosx" class="form-control" id="apellidosx" placeholder="Apellidos" maxlength="100" required>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6 class="text-muted"><i class="fas fa-money-check-alt"></i> Datos de Pago</h6>
+                    <div class="row">
+                        <div class="form-group col-md-4">
+                            <label for="forma_pago">Forma de Pago</label>
+                            <select name="forma_pago" id="forma_pago" class="form-control">
+                                <option value="">--SELECCIONE--</option>
+                                @foreach($formas_pago as $fp)
+                                    <option value="{{ $fp->id }}">{{ $fp->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="banco">Banco</label>
+                            <input type="text" name="banco" id="banco" class="form-control" maxlength="100" placeholder="Banco (opcional)">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="telefono">Teléfono</label>
+                            <input type="text" name="telefono" id="telefono" class="form-control" maxlength="50" placeholder="Teléfono (opcional)">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-8">
+                            <label for="cuenta">Cuenta N°</label>
+                            <input type="text" name="cuenta" id="cuenta" class="form-control" maxlength="50" placeholder="Número de cuenta (opcional)">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="ciudad">Ciudad</label>
+                            <input type="text" name="ciudad" id="ciudad" class="form-control" maxlength="100" placeholder="Ciudad (opcional)">
                         </div>
                     </div>
                 </div>
@@ -140,6 +176,11 @@
                 $('#apellidosx').val(row.apellidos);
                 $("select#coord_r option").each(function(){this.selected = (this.text == row.nombre_cr);});
                 $("select#compania option").each(function(){this.selected = (this.text == row.compania);});
+                $('#forma_pago').val(row.id_forma_pago || '');
+                $('#banco').val(row.banco || '');
+                $('#cuenta').val(row.cuenta || '');
+                $('#telefono').val(row.telefono || '');
+                $('#ciudad').val(row.ciudad || '');
                 $('#titulo').html('Editar Consultor');
                 $('#RegModal').modal({backdrop: 'static', keyboard: false});
             },

@@ -19,14 +19,26 @@ class ProductosController extends Controller
 	public function listar(Request $request)
 	{
 		$prod = DB::table('so_products')
-				->select('so_products.id','cod_solomon','cod_mgta','ref_prov','cod_barra','marca','linea','producto','pvs','pvm','ml')
+				->select('so_products.id','cod_solomon','cod_mgta','ref_prov','cod_barra','cod_barra2','cod_barra3','cod_barra4','cod_barra5','marca','linea','producto','pvs','pvm','ml','so_products.id_segmento','so_segmento.nombre as segmento')
 				->join('so_linea','so_products.id_linea','=','so_linea.id')
 				->join('so_marca','so_linea.id_marca','=','so_marca.id')
+				->leftJoin('so_segmento','so_products.id_segmento','=','so_segmento.id')
 				->orderby('marca')
 				->orderby('linea')
 				->orderby('producto')
 				->get();
 		return $prod;
+	}
+
+	public function segmentos(Request $request)
+	{
+		$seg = DB::table('so_segmento')
+				->select('id','nombre')
+				->where('id_marca', $request['id_m'])
+				->where('activo', 1)
+				->orderby('nombre')
+				->get();
+		return $seg;
 	}
 
 	public function productos(Request $request)
@@ -77,12 +89,17 @@ class ProductosController extends Controller
                 'cod_mgta'  	=> $request['cod_mgt'],
                 'ref_prov'  	=> $request['ref_pro'],
                 'cod_barra'		=> $request['cod_bar'],
+                'cod_barra2'	=> $request['cod_bar2'] ?: null,
+                'cod_barra3'	=> $request['cod_bar3'] ?: null,
+                'cod_barra4'	=> $request['cod_bar4'] ?: null,
+                'cod_barra5'	=> $request['cod_bar5'] ?: null,
                 'id_linea'		=> $request['linea'],
+                'id_segmento'	=> $request['segmento'] ?: null,
                 'producto'		=> strtoupper($request['product']),
                 'pvs'			=> $request['pvs'],
                 'pvm'			=> $request['pvm'],
                 'ml'			=> $request['ml'],
-                ];        
+                ];
 		
 		try {
 			if($request['idx']==""){

@@ -15,14 +15,19 @@ class TiendaController extends Controller
     public function tiendas(){
         $regiones   = DB::table('so_regiones')->get();
         $cadenas    = DB::table('so_cadena')->get();
-        return view('tiendas',compact('regiones','cadenas'));
+        $coordinadores = DB::table('so_coordreg')
+            ->selectRaw("id, CONCAT(nombres,' ',apellidos) as nombre_cr")
+            ->orderBy('nombre_cr')
+            ->get();
+        return view('tiendas',compact('regiones','cadenas','coordinadores'));
     }
 
     public function listar(Request $request){
 		$tiendas = DB::table('so_tiendas')
-                ->select('so_tiendas.id','codigo','tienda','region','cadena')
+                ->selectRaw("so_tiendas.id, codigo, tienda, so_regiones.region as region, cadena, so_tiendas.id_coor_reg, CONCAT(IFNULL(so_coordreg.nombres,''),' ',IFNULL(so_coordreg.apellidos,'')) as coord_reg")
                 ->join('so_regiones','so_regiones.id','=','id_region')
                 ->join('so_cadena','so_cadena.id','=','id_cadena')
+                ->leftJoin('so_coordreg','so_coordreg.id','=','so_tiendas.id_coor_reg')
                 ->orderBy('cadena')
                 ->orderBy('tienda')
 				->get();
@@ -31,45 +36,39 @@ class TiendaController extends Controller
 
     public function guardar(Request $request)
     {
-    	try 
+    	try
 		{
+            $data = [
+                'codigo'      => $request['codigox'],
+                'tienda'      => strtoupper($request['tiendax']),
+                'id_cadena'   => $request['cadena'],
+                'id_region'   => $request['region'],
+                'id_coor_reg' => $request['coord_reg'] ?: null,
+            ];
+
             if($request['idx']=="")
             {
-                DB::table('so_tiendas')
-                    ->insert([
-                        'codigo'    => $request['codigox'],
-                        'tienda'    => strtoupper($request['tiendax']),
-                        'id_cadena' => $request['cadena'],
-                        'id_region' => $request['region']
-                        ]);
-
+                DB::table('so_tiendas')->insert($data);
                 $response=['success'=>true,'mensaje'=>'Registro guardado satisfactoriamente'];
             }
             else
             {
                 $old_dat = DB::table('so_tiendas')->where('id', $request['idx'])->get();
 
-                DB::table('so_tiendas')
-                    ->where('id', $request['idx'])
-                    ->update([
-                        'codigo'    => $request['codigox'],
-                        'tienda'    => strtoupper($request['tiendax']),
-                        'id_cadena' => $request['cadena'],
-                        'id_region' => $request['region']
-                    ]);
+                DB::table('so_tiendas')->where('id', $request['idx'])->update($data);
 
-                DB::table('so_sellout')
-                    ->where('cod_tienda', $old_dat[0]->codigo)
-                    ->update([ 
-                        'cod_tienda' => $request['codigox'] 
-                    ]);
+                if (isset($old_dat[0]) && $old_dat[0]->codigo != $request['codigox']) {
+                    DB::table('so_sellout')
+                        ->where('cod_tienda', $old_dat[0]->codigo)
+                        ->update(['cod_tienda' => $request['codigox']]);
+                }
 
                 $response=['success'=>true,'mensaje'=>'Registro actualizado satisfactoriamente'];
-            }            	
-        } 
-        catch (Exception $ex) 
+            }
+        }
+        catch (Exception $ex)
         {
-        	$response=['success'=>false,'mensaje'=>$ex->getMessage()];			
+        	$response=['success'=>false,'mensaje'=>$ex->getMessage()];
         }
 		return $response;
     }

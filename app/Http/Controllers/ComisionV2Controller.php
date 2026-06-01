@@ -169,21 +169,12 @@ class ComisionV2Controller extends Controller
                     'p.id_segmento',
                     'l.id_marca',
                     'm.tiene_incentivo',
-                    't.id AS id_tienda',
-                    'r.id AS region_id',
-                    'co.comisionmg',
-                    'co.comisiontf',
-                    'co.tipo_m',
-                    'co.tipo_t'
+                    't.id AS id_tienda'
                 )
                 ->join('so_products AS p', 'p.id', '=', 'so.id_producto')
                 ->join('so_linea AS l', 'l.id', '=', 'p.id_linea')
                 ->join('so_marca AS m', 'm.id', '=', 'l.id_marca')
                 ->join('so_tiendas AS t', 't.codigo', '=', 'so.cod_tienda')
-                ->leftJoin('so_consultores AS cn', 'cn.codigo', '=', 'so.cod_consultor')
-                ->leftJoin('so_coordreg AS cr', 'cr.id', '=', 'cn.id_cr')
-                ->leftJoin('so_regiones AS r', 'r.id', '=', 'cr.region')
-                ->leftJoin('so_comisiones AS co', 'co.id_producto', '=', 'so.id_producto')
                 ->whereYear('so.fecha', $anio)
                 ->whereMonth('so.fecha', $mes)
                 ->get();
@@ -213,19 +204,8 @@ class ComisionV2Controller extends Controller
                     }
                 }
 
-                // ── Comisión BASE (lógica de hoy: region 5 = MGTA, resto = TF)
-                $esMargarita = ($f->region_id == 5);
-                $tipo = $esMargarita ? $f->tipo_m : $f->tipo_t;
-                $valorComi = $esMargarita ? $f->comisionmg : $f->comisiontf;
-
-                $comisionBase = 0;
-                if ($valorComi !== null && $tipo) {
-                    if (strtolower($tipo) == 'p') {
-                        $comisionBase = round(((float)$valorComi * (float)$f->s_vendidos) / 100, 4);
-                    } else { // 'm' = monto/und
-                        $comisionBase = round((float)$valorComi * (float)$f->und_vendidas, 4);
-                    }
-                }
+                // ── Comisión BASE = valor_und × und_vendidas (el monto que ya viene en el SellOut)
+                $comisionBase = round((float)$f->valor_und * (float)$f->und_vendidas, 4);
 
                 // ── Comisión INCENTIVO (solo si marca incentivo, categoría definida, cuota cumplida)
                 $comisionIncentivo = 0;
@@ -279,18 +259,7 @@ class ComisionV2Controller extends Controller
             $this->guardarLog(\Session::get('id'), "Calculó comisión v2 {$mes}/{$anio}: {$procesadas} filas, {$omitidasPorCuotaFaltante} omitidas por cuota faltante", 'C');
 
             // Stats finales
-            $stats = DB::table('so_comision_v2')
-                ->selectRaw('
-                    COUNT(*) as total_filas,
-                    ROUND(SUM(comision_base_s),2) as total_base,
-                    ROUND(SUM(comision_incentivo_s),2) as total_incentivo,
-                    ROUND(SUM(comision_total_s),2) as total_usd,
-                    ROUND(SUM(comision_total_bs),2) as total_bs,
-                    SUM(cumple_cuota) as filas_con_incentivo
-                ')
-                ->where('mes', $mes)
-                ->where('anio', $anio)
-                ->first();
+            $stats = $this->calcularStats($mes, $anio);
 
             return [
                 'success'            => true,
@@ -322,18 +291,7 @@ class ComisionV2Controller extends Controller
             return ['success' => true, 'tiene_calculo' => false];
         }
 
-        $stats = DB::table('so_comision_v2')
-            ->selectRaw('
-                COUNT(*) as total_filas,
-                ROUND(SUM(comision_base_s),2) as total_base,
-                ROUND(SUM(comision_incentivo_s),2) as total_incentivo,
-                ROUND(SUM(comision_total_s),2) as total_usd,
-                ROUND(SUM(comision_total_bs),2) as total_bs,
-                SUM(cumple_cuota) as filas_con_incentivo
-            ')
-            ->where('mes', $mes)
-            ->where('anio', $anio)
-            ->first();
+        $stats = $this->calcularStats($mes, $anio);
 
         $tasa = DB::table('so_comision_v2')
             ->where('mes', $mes)
@@ -387,6 +345,27 @@ class ComisionV2Controller extends Controller
         ];
     }
 
+    /**
+     * Stats agregadas del periodo, incluyendo total de unidades (join con so_sellout).
+     */
+    private function calcularStats($mes, $anio)
+    {
+        return DB::table('so_comision_v2 AS cv')
+            ->join('so_sellout AS so', 'so.id', '=', 'cv.id_sellout')
+            ->selectRaw('
+                COUNT(*) as total_filas,
+                SUM(so.und_vendidas) as total_unidades,
+                ROUND(SUM(cv.comision_base_s),2) as total_base,
+                ROUND(SUM(cv.comision_incentivo_s),2) as total_incentivo,
+                ROUND(SUM(cv.comision_total_s),2) as total_usd,
+                ROUND(SUM(cv.comision_total_bs),2) as total_bs,
+                SUM(cv.cumple_cuota) as filas_con_incentivo
+            ')
+            ->where('cv.mes', $mes)
+            ->where('cv.anio', $anio)
+            ->first();
+    }
+
     public function detalle(Request $request)
     {
         $mes = (int)$request['mes'];
@@ -397,6 +376,7 @@ class ComisionV2Controller extends Controller
                 'cn.codigo AS cod_consultor',
                 DB::raw("CONCAT(cn.nombres,' ',cn.apellidos) AS consultor"),
                 't.tienda',
+                DB::raw('SUM(so.und_vendidas) AS unidades'),
                 DB::raw('SUM(cv.comision_base_s) AS comision_base_s'),
                 DB::raw('SUM(cv.comision_incentivo_s) AS comision_incentivo_s'),
                 DB::raw('SUM(cv.comision_total_s) AS comision_total_s'),

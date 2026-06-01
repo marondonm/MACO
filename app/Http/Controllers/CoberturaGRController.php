@@ -28,69 +28,101 @@ class CoberturaGRController extends Controller
     }
 
     /**
-     * Resumen agregado por Gerente Regional:
-     * Gerente | Cuota Mes | Cobertura Mes | Alcance %
+     * Resumen por Gerente Regional, desglosado por categoría:
+     * Una fila por gerente, con cuota/ventas/% por cada categoría + total del gerente.
      */
     public function resumen(Request $request)
     {
         $mes  = (int)$request['mes'];
         $anio = (int)$request['anio'];
 
-        // Cuota total por gerente regional (sumando todas sus tiendas y categorías)
+        $categorias = DB::table('so_categoria_gr')
+            ->where('activo', 1)
+            ->orderBy('orden')
+            ->orderBy('nombre')
+            ->get();
+
+        // Cuotas por (gerente, categoría)
         $cuotas = DB::table('so_cuota_tienda AS q')
-            ->select('cr.id AS id_gerente',
-                     DB::raw("CONCAT(cr.nombres,' ',cr.apellidos) AS gerente"),
-                     DB::raw('SUM(q.cuota_und) AS cuota'))
+            ->select('t.id_coor_reg AS id_gerente', 'q.id_categoria_gr', DB::raw('SUM(q.cuota_und) AS cuota'))
             ->join('so_tiendas AS t', 't.id', '=', 'q.id_tienda')
-            ->leftJoin('so_coordreg AS cr', 'cr.id', '=', 't.id_coor_reg')
             ->where('q.mes', $mes)
             ->where('q.anio', $anio)
-            ->groupBy('cr.id', 'cr.nombres', 'cr.apellidos')
+            ->groupBy('t.id_coor_reg', 'q.id_categoria_gr')
             ->get()
-            ->keyBy('id_gerente');
+            ->keyBy(fn($r) => $r->id_gerente . '|' . $r->id_categoria_gr);
 
-        // Cobertura (unidades vendidas) por gerente
-        $coberturas = DB::table('so_sellout AS so')
-            ->select('cr.id AS id_gerente',
-                     DB::raw('SUM(so.und_vendidas) AS cobertura'))
+        // Ventas por (gerente, categoría)
+        $ventas = DB::table('so_sellout AS so')
+            ->select('t.id_coor_reg AS id_gerente', 'cgm.id_categoria_gr', DB::raw('SUM(so.und_vendidas) AS unds'))
+            ->join('so_products AS p', 'p.id', '=', 'so.id_producto')
+            ->join('so_linea AS l', 'l.id', '=', 'p.id_linea')
+            ->join('so_marca AS m', 'm.id', '=', 'l.id_marca')
             ->join('so_tiendas AS t', 't.codigo', '=', 'so.cod_tienda')
-            ->leftJoin('so_coordreg AS cr', 'cr.id', '=', 't.id_coor_reg')
+            ->join('so_categoria_gr_marca AS cgm', 'cgm.id_marca', '=', 'm.id')
             ->whereYear('so.fecha', $anio)
             ->whereMonth('so.fecha', $mes)
-            ->groupBy('cr.id')
+            ->groupBy('t.id_coor_reg', 'cgm.id_categoria_gr')
             ->get()
-            ->keyBy('id_gerente');
+            ->keyBy(fn($r) => $r->id_gerente . '|' . $r->id_categoria_gr);
 
-        // Unir ambos sets y construir filas
-        $idsGerentes = collect($cuotas->keys())->merge($coberturas->keys())->unique()->values();
+        // Gerentes que tengan cuota o ventas
+        $gerentes = DB::table('so_coordreg AS cr')
+            ->select('cr.id', DB::raw("CONCAT(cr.nombres,' ',cr.apellidos) AS gerente"))
+            ->where(function ($q) use ($mes, $anio) {
+                $q->whereExists(function ($sub) use ($mes, $anio) {
+                    $sub->select(DB::raw(1))->from('so_cuota_tienda AS q2')
+                        ->join('so_tiendas AS t2', 't2.id', '=', 'q2.id_tienda')
+                        ->whereColumn('t2.id_coor_reg', 'cr.id')->where('q2.mes', $mes)->where('q2.anio', $anio);
+                })->orWhereExists(function ($sub) use ($mes, $anio) {
+                    $sub->select(DB::raw(1))->from('so_sellout AS so2')
+                        ->join('so_tiendas AS t3', 't3.codigo', '=', 'so2.cod_tienda')
+                        ->whereColumn('t3.id_coor_reg', 'cr.id')->whereYear('so2.fecha', $anio)->whereMonth('so2.fecha', $mes);
+                });
+            })
+            ->orderBy('gerente')
+            ->get();
 
         $filas = [];
-        foreach ($idsGerentes as $id) {
-            $cuota = isset($cuotas[$id]) ? (int)$cuotas[$id]->cuota : 0;
-            $cob   = isset($coberturas[$id]) ? (int)$coberturas[$id]->cobertura : 0;
-            $gerente = $cuotas[$id]->gerente ?? $coberturas[$id]->gerente ?? '(Sin gerente asignado)';
-            $alcance = $cuota > 0 ? round(($cob / $cuota) * 100, 2) : 0;
+        $totCol = [];
+        foreach ($categorias as $c) { $totCol[$c->id] = ['cuota' => 0, 'ventas' => 0]; }
+        $totGenCuota = 0; $totGenVentas = 0;
 
+        foreach ($gerentes as $g) {
+            $rowCategorias = [];
+            $totalCuota = 0; $totalVentas = 0;
+            foreach ($categorias as $c) {
+                $k = $g->id . '|' . $c->id;
+                $cuota = isset($cuotas[$k]) ? (int)$cuotas[$k]->cuota : 0;
+                $vend  = isset($ventas[$k]) ? (int)$ventas[$k]->unds : 0;
+                $cob = $cuota > 0 ? round(($vend / $cuota) * 100, 2) : null;
+                $rowCategorias[$c->id] = ['cuota' => $cuota, 'ventas' => $vend, 'cobertura' => $cob];
+                $totalCuota += $cuota;
+                $totalVentas += $vend;
+                $totCol[$c->id]['cuota'] += $cuota;
+                $totCol[$c->id]['ventas'] += $vend;
+            }
             $filas[] = [
-                'gerente'   => trim($gerente),
-                'cuota'     => $cuota,
-                'cobertura' => $cob,
-                'alcance'   => $alcance,
+                'gerente'       => trim($g->gerente),
+                'categorias'    => $rowCategorias,
+                'total_cuota'   => $totalCuota,
+                'total_ventas'  => $totalVentas,
+                'total_alcance' => $totalCuota > 0 ? round(($totalVentas / $totalCuota) * 100, 2) : 0,
             ];
+            $totGenCuota += $totalCuota;
+            $totGenVentas += $totalVentas;
         }
 
-        // Ordenar alfabéticamente
-        usort($filas, fn($a,$b) => strcmp($a['gerente'], $b['gerente']));
-
-        // Totales
-        $totalCuota = array_sum(array_column($filas, 'cuota'));
-        $totalCob   = array_sum(array_column($filas, 'cobertura'));
-        $totalAlc   = $totalCuota > 0 ? round(($totalCob / $totalCuota) * 100, 2) : 0;
-
         return [
-            'success' => true,
-            'filas'   => $filas,
-            'totales' => ['cuota' => $totalCuota, 'cobertura' => $totalCob, 'alcance' => $totalAlc],
+            'success'    => true,
+            'categorias' => $categorias->map(fn($c) => ['id' => $c->id, 'nombre' => $c->nombre])->values(),
+            'filas'      => $filas,
+            'totales_categoria' => $totCol,
+            'total_general' => [
+                'cuota'   => $totGenCuota,
+                'ventas'  => $totGenVentas,
+                'alcance' => $totGenCuota > 0 ? round(($totGenVentas / $totGenCuota) * 100, 2) : 0,
+            ],
         ];
     }
 
@@ -105,6 +137,7 @@ class CoberturaGRController extends Controller
 
         $categorias = DB::table('so_categoria_gr')
             ->where('activo', 1)
+            ->orderBy('orden')
             ->orderBy('nombre')
             ->get();
 

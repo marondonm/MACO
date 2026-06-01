@@ -139,6 +139,16 @@ class SellOutController extends Controller
                             }
                         }
 
+                        // F3: Advertir si producto de marca con incentivo quedó sin segmento
+                        $wseg = $this->validar_producto_sin_segmento($id_p, $row[4], $row[6]);
+                        if ($wseg !== null) {
+                            $hash = md5('prod_sin_seg|' . $id_p);
+                            if (!isset($warning_hashes[$hash])) {
+                                $warnings[] = $wseg;
+                                $warning_hashes[$hash] = true;
+                            }
+                        }
+
                         $con_c += intval($row[9]);
                     }
                     catch (Exception $e)

@@ -96,6 +96,22 @@
         return '<div class="progress" style="height:18px;"><div class="progress-bar ' + color + '" role="progressbar" style="width:' + ancho + '%">' + Number(alcance).toFixed(1) + '%</div></div>';
     }
 
+    // Devuelve la clase de color de fondo según el % de alcance (mismos rangos que la barra)
+    function claseColorPct(cuota, alcance) {
+        if (cuota <= 0) return '';
+        if (alcance < 70)       return 'bg-danger text-white';
+        else if (alcance < 80)  return 'bg-orange text-white';
+        else if (alcance < 100) return 'bg-warning';
+        else if (alcance < 130) return 'bg-success text-white';
+        else                    return 'bg-azul-brill text-white';
+    }
+
+    function celdaPct(cuota, ventas, cobertura) {
+        var txt = (cuota > 0) ? Number(cobertura).toFixed(1) + '%' : (ventas > 0 ? '-' : '0%');
+        var cls = claseColorPct(cuota, cobertura || 0);
+        return '<td class="text-right ' + cls + '">' + txt + '</td>';
+    }
+
     function cargarResumen() {
         var mes = $('#mes').val();
         var anio = $('#anio').val();
@@ -107,30 +123,49 @@
                 return;
             }
 
-            var periodo = $('#mes option:selected').text().toUpperCase() + ' ' + $('#anio').val();
-            var html = '<table class="table table-bordered table-hover">';
+            var html = '<table class="table table-sm table-bordered table-hover" style="font-size:0.85em;">';
             html += '<thead class="thead-dark"><tr>';
-            html += '<th>GTE. REGIONAL</th>';
-            html += '<th class="text-right">CUOTA ' + periodo + '</th>';
-            html += '<th class="text-right">COBERTURA ' + periodo + '</th>';
-            html += '<th style="width:25%">ALCANCE (%)</th>';
+            html += '<th rowspan="2" style="vertical-align:middle;">GTE. REGIONAL</th>';
+            resp.categorias.forEach(function(c) {
+                html += '<th colspan="3" class="text-center">' + c.nombre + '</th>';
+            });
+            html += '<th colspan="3" class="text-center bg-secondary text-white">TOTAL</th>';
+            html += '</tr><tr>';
+            resp.categorias.forEach(function(c) {
+                html += '<th class="text-right">Cuota</th><th class="text-right">Ventas</th><th class="text-right">%</th>';
+            });
+            html += '<th class="text-right">Cuota</th><th class="text-right">Ventas</th><th class="text-right">%</th>';
             html += '</tr></thead><tbody>';
 
             resp.filas.forEach(function(f) {
                 html += '<tr>';
                 html += '<td>' + f.gerente + '</td>';
-                html += '<td class="text-right">' + formatNum(f.cuota) + '</td>';
-                html += '<td class="text-right">' + formatNum(f.cobertura) + '</td>';
-                html += '<td>' + pintarBarra(f.alcance) + '</td>';
+                resp.categorias.forEach(function(c) {
+                    var d = f.categorias[c.id] || { cuota:0, ventas:0, cobertura:0 };
+                    html += '<td class="text-right">' + formatNum(d.cuota) + '</td>';
+                    html += '<td class="text-right">' + formatNum(d.ventas) + '</td>';
+                    html += celdaPct(d.cuota, d.ventas, d.cobertura);
+                });
+                html += '<td class="text-right bg-light"><strong>' + formatNum(f.total_cuota) + '</strong></td>';
+                html += '<td class="text-right bg-light"><strong>' + formatNum(f.total_ventas) + '</strong></td>';
+                html += celdaPct(f.total_cuota, f.total_ventas, f.total_alcance);
                 html += '</tr>';
             });
 
-            html += '<tr class="bg-light font-weight-bold">';
-            html += '<td>TOTAL</td>';
-            html += '<td class="text-right">' + formatNum(resp.totales.cuota) + '</td>';
-            html += '<td class="text-right">' + formatNum(resp.totales.cobertura) + '</td>';
-            html += '<td>' + pintarBarra(resp.totales.alcance) + '</td>';
+            // Fila TOTAL
+            html += '<tr class="bg-secondary text-white font-weight-bold"><td>TOTAL</td>';
+            resp.categorias.forEach(function(c) {
+                var t = resp.totales_categoria[c.id] || { cuota:0, ventas:0 };
+                var cob = t.cuota > 0 ? (t.ventas/t.cuota*100) : 0;
+                html += '<td class="text-right">' + formatNum(t.cuota) + '</td>';
+                html += '<td class="text-right">' + formatNum(t.ventas) + '</td>';
+                html += '<td class="text-right">' + (t.cuota > 0 ? cob.toFixed(1) + '%' : '0%') + '</td>';
+            });
+            html += '<td class="text-right">' + formatNum(resp.total_general.cuota) + '</td>';
+            html += '<td class="text-right">' + formatNum(resp.total_general.ventas) + '</td>';
+            html += '<td class="text-right">' + Number(resp.total_general.alcance).toFixed(1) + '%</td>';
             html += '</tr>';
+
             html += '</tbody></table>';
             $('#contResumen').html(html);
         });
@@ -223,7 +258,8 @@
     $('#btnExportar').click(function() {
         var mes = $('#mes').val();
         var anio = $('#anio').val();
-        var tabActiva = $('.nav-link.active').attr('id');
+        // Limitar al contenedor de pestañas del reporte (no el menú lateral)
+        var tabActiva = $('.nav-tabs .nav-link.active').attr('id');
         var url = tabActiva === 'tab-detalle-link'
             ? "{{url('cobertura-gr-export-detalle')}}"
             : "{{url('cobertura-gr-export-resumen')}}";

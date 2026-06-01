@@ -33,10 +33,94 @@ class CuotaImportController extends Controller
         return view('cuotas_importar', compact('anios', 'categorias'));
     }
 
-    public function plantilla()
+    /**
+     * Reporte de cuotas cargadas por gerente regional para validar la importación.
+     * Matriz tienda × categoría con totales por fila/columna.
+     */
+    public function reporte(Request $request)
     {
-        $this->guardarLog(\Session::get('id'), 'Descargó plantilla de cuotas', 'R');
-        return Excel::download(new PlantillaCuotasExport, 'plantilla_cuotas.xlsx');
+        $hoy = Carbon::now();
+        $mes  = (int)($request->input('mes')  ?: $hoy->month);
+        $anio = (int)($request->input('anio') ?: $hoy->year);
+        $idGteReg = $request->input('id_gte_reg'); // null = todos
+
+        $anios = range($hoy->year - 2, $hoy->year + 1);
+
+        $gerentes = DB::table('so_coordreg')
+            ->selectRaw("id, CONCAT(IFNULL(nombres,''),' ',IFNULL(apellidos,'')) AS nombre")
+            ->orderBy('nombre')
+            ->get();
+
+        $categorias = DB::table('so_categoria_gr')
+            ->where('activo', 1)
+            ->orderBy('orden')->orderBy('nombre')
+            ->get();
+
+        // Tiendas con cuotas cargadas en el mes/año (filtradas opcionalmente por gte regional)
+        $qTiendas = DB::table('so_tiendas AS t')
+            ->select('t.id', 't.codigo', 't.tienda', 't.id_coor_reg',
+                     DB::raw("CONCAT(IFNULL(cr.nombres,''),' ',IFNULL(cr.apellidos,'')) AS gerente"))
+            ->leftJoin('so_coordreg AS cr', 'cr.id', '=', 't.id_coor_reg')
+            ->whereExists(function ($q) use ($mes, $anio) {
+                $q->select(DB::raw(1))->from('so_cuota_tienda')
+                  ->whereColumn('id_tienda','t.id')
+                  ->where('mes',$mes)->where('anio',$anio);
+            });
+        if ($idGteReg) {
+            $qTiendas->where('t.id_coor_reg', $idGteReg);
+        }
+        $tiendas = $qTiendas->orderBy('gerente')->orderBy('t.tienda')->get();
+
+        // Cuotas cargadas en mes/año, indexadas por id_tienda|id_categoria_gr
+        $cuotas = DB::table('so_cuota_tienda')
+            ->where('mes', $mes)->where('anio', $anio)
+            ->get()
+            ->keyBy(fn($r) => $r->id_tienda . '|' . $r->id_categoria_gr);
+
+        // Armado de la matriz
+        $filas = [];
+        $totCol = [];
+        foreach ($categorias as $c) $totCol[$c->id] = 0;
+        $totalGeneral = 0;
+
+        foreach ($tiendas as $t) {
+            $valores = [];
+            $totFila = 0;
+            foreach ($categorias as $c) {
+                $k = $t->id . '|' . $c->id;
+                $cu = isset($cuotas[$k]) ? (int)$cuotas[$k]->cuota_und : 0;
+                $valores[$c->id] = $cu;
+                $totFila += $cu;
+                $totCol[$c->id] += $cu;
+            }
+            $filas[] = (object)[
+                'gerente' => trim($t->gerente) ?: '(Sin gerente)',
+                'codigo'  => $t->codigo,
+                'tienda'  => $t->tienda,
+                'valores' => $valores,
+                'total'   => $totFila,
+            ];
+            $totalGeneral += $totFila;
+        }
+
+        $this->guardarLog(\Session::get('id'), "Consultó reporte de cuotas {$mes}/{$anio}", 'R');
+
+        return view('cuotas_reporte', compact(
+            'anios', 'mes', 'anio', 'gerentes', 'idGteReg',
+            'categorias', 'filas', 'totCol', 'totalGeneral'
+        ));
+    }
+
+    public function plantilla(Request $request)
+    {
+        $hoy = Carbon::now();
+        $mes  = (int)($request->input('mes')  ?: $hoy->month);
+        $anio = (int)($request->input('anio') ?: $hoy->year);
+        $meses = [1=>'Enero',2=>'Febrero',3=>'Marzo',4=>'Abril',5=>'Mayo',6=>'Junio',7=>'Julio',8=>'Agosto',9=>'Septiembre',10=>'Octubre',11=>'Noviembre',12=>'Diciembre'];
+
+        $this->guardarLog(\Session::get('id'), "Descargó plantilla de cuotas {$mes}/{$anio}", 'R');
+        $nombre = 'plantilla_cuotas_' . ($meses[$mes] ?? $mes) . '_' . $anio . '.xlsx';
+        return Excel::download(new PlantillaCuotasExport($mes, $anio), $nombre);
     }
 
     public function previsualizar(Request $request)
@@ -143,169 +227,228 @@ class CuotaImportController extends Controller
     }
 
     /**
-     * Lee y valida el Excel. Devuelve:
-     * [
-     *   'ok' => bool,                          // true si no hay errores bloqueantes
-     *   'resumen' => [                         // siempre presente
-     *      'filas_leidas', 'tiendas_ok', 'cuotas_nuevas',
-     *      'cuotas_a_sobrescribir', 'categorias_detectadas'
-     *   ],
-     *   'errores_tiendas' => [...],            // tiendas no encontradas en BD
-     *   'errores_categorias' => [...],         // headers de categoría no reconocidos
-     *   'errores_gerentes' => [...],           // gerente del Excel no coincide con BD
-     *   'cuotas_para_upsert' => [...]          // solo si ok=true
-     * ]
+     * Procesa el Excel de cuotas con el formato bloqueado de la gerente.
+     *
+     * Estructura esperada por HOJA (una hoja por gerente regional):
+     *   R2: headers de CATEGORÍA en celdas combinadas (ej. F2='FRAGANCIAS MACOSARTO', M2='FRAGANCIAS PUIG PRESTIGIO', ...)
+     *   R3: sub-headers por categoría: Ventas Mes Anterior | Inventario | Cuota Mes | Ventas Mes | % Var | % Cobertura
+     *   R4 en adelante: datos por tienda
+     *     A=Gerente Regional | B=Ciudad | C=Código de cliente | D=Tienda | (luego bloques por categoría)
+     *
+     * Si una hoja no tiene este formato (sin categorías en R2), se omite con aviso.
      */
     private function procesarArchivo($file, int $mes, int $anio): array
     {
         ini_set('memory_limit', '-1');
         ini_set('max_execution_time', '300');
 
-        $importer = new CuotasImport;
-        Excel::import($importer, $file);
-
-        // ToCollection entrega la primera hoja como Collection de filas (cada fila es Collection de celdas)
-        $sheet = $importer->rows;
-        if (!$sheet || $sheet->isEmpty()) {
+        try {
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($file->getRealPath());
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($file->getRealPath());
+        } catch (\Throwable $e) {
             return [
                 'ok'      => false,
-                'mensaje' => 'El archivo está vacío o la primera hoja no tiene datos',
+                'mensaje' => 'No se pudo abrir el archivo Excel: ' . $e->getMessage(),
                 'resumen' => ['filas_leidas' => 0],
             ];
         }
 
-        // Fila 0 = headers
-        $headers = $sheet[0]->toArray();
-        $headersNorm = array_map(fn($h) => $this->normalizarTexto($h), $headers);
+        // Mapas auxiliares
+        $categoriasBD = DB::table('so_categoria_gr')->select('id','nombre','orden')->where('activo',1)
+            ->get()->keyBy(fn($c) => $this->normalizarTexto($c->nombre));
+        // Alias de variantes que la gerente usa en sus headers
+        $aliasCategorias = [
+            'FRAGANCIAS PUIG PRESTIGIO' => 'FRAGANCIAS PUIG PRESTIGE',
+        ];
 
-        // Validar columnas fijas
-        $idxCodigo  = array_search('CODIGO_TIENDA', $headersNorm);
-        $idxTienda  = array_search('TIENDA', $headersNorm);
-        $idxGerente = array_search('GERENTE_REGIONAL', $headersNorm);
+        // Headers en R2 que NO son categorías y deben ignorarse (totalizadores)
+        $headersIgnorar = ['TOTAL UNIDADES', 'TOTAL', 'TOTAL VENTAS', 'TOTAL GENERAL'];
 
-        if ($idxCodigo === false || $idxTienda === false || $idxGerente === false) {
-            return [
-                'ok'      => false,
-                'mensaje' => 'Faltan columnas obligatorias. Se esperan CODIGO_TIENDA, TIENDA y GERENTE_REGIONAL en la fila 1.',
-                'resumen' => ['filas_leidas' => $sheet->count() - 1],
-            ];
-        }
-
-        // Mapear columnas de categorías por nombre exacto contra BD
-        $categoriasBD = DB::table('so_categoria_gr')
-            ->select('id', 'nombre')
-            ->get()
-            ->keyBy(fn($c) => $this->normalizarTexto($c->nombre));
-
-        $colsCategoria = [];      // ['col_idx' => ['id' => ..., 'nombre' => ...]]
-        $erroresCategorias = [];  // headers que no matchean
-
-        foreach ($headersNorm as $idx => $h) {
-            if (in_array($idx, [$idxCodigo, $idxTienda, $idxGerente])) continue;
-            if ($h === '' || $h === null) continue;
-
-            if (isset($categoriasBD[$h])) {
-                $colsCategoria[$idx] = [
-                    'id'     => $categoriasBD[$h]->id,
-                    'nombre' => $categoriasBD[$h]->nombre,
-                ];
-            } else {
-                $erroresCategorias[] = $headers[$idx]; // nombre original tal cual del Excel
-            }
-        }
-
-        // Cargar maps de tiendas y gerentes
         $tiendasBD = DB::table('so_tiendas AS t')
             ->select('t.id', 't.codigo', 't.tienda', 'cr.nombres AS cr_nom', 'cr.apellidos AS cr_ape')
             ->leftJoin('so_coordreg AS cr', 'cr.id', '=', 't.id_coor_reg')
-            ->get()
-            ->keyBy('codigo');
+            ->get()->keyBy('codigo');
 
-        $erroresTiendas = [];
+        $hojasProcesadas = [];
+        $hojasOmitidas   = [];
+        $erroresTiendas  = [];
         $erroresGerentes = [];
+        $erroresCategorias = [];
         $cuotasParaUpsert = [];
+        $categoriasDetectadasAll = [];
         $filasLeidas = 0;
         $tiendasOk = 0;
         $cuotasNuevas = 0;
         $cuotasASobrescribir = 0;
 
-        // Procesar filas de datos (a partir de fila 1, índice base 0)
-        for ($i = 1; $i < $sheet->count(); $i++) {
-            $row = $sheet[$i]->toArray();
+        foreach ($spreadsheet->getAllSheets() as $sheet) {
+            $tituloHoja = $sheet->getTitle();
+            $hr = $sheet->getHighestRow();
+            $hc = $sheet->getHighestColumn();
+            $hcIdx = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($hc);
 
-            $codTienda = trim((string)($row[$idxCodigo] ?? ''));
-            $nomTienda = trim((string)($row[$idxTienda] ?? ''));
-            $gerenteX  = trim((string)($row[$idxGerente] ?? ''));
+            // 1. Buscar categorías en R2
+            $catCols = []; // [columnaIndex => ['id'=>..., 'nombre'=>...]]
+            for ($colIdx = 1; $colIdx <= $hcIdx; $colIdx++) {
+                $colStr = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIdx);
+                $v = trim((string)$sheet->getCell($colStr . '2')->getValue());
+                if ($v === '') continue;
 
-            // Fila vacía -> ignorar
-            if ($codTienda === '' && $nomTienda === '') continue;
+                $norm = $this->normalizarTexto($v);
+                // Ignorar headers que no son categorías (totalizadores)
+                if (in_array($norm, $headersIgnorar, true)) continue;
+                // Resolver alias
+                if (isset($aliasCategorias[$norm])) $norm = $aliasCategorias[$norm];
 
-            $filasLeidas++;
-
-            // Validar tienda existe
-            if (!isset($tiendasBD[$codTienda])) {
-                $erroresTiendas[] = [
-                    'fila'   => $i + 1,
-                    'codigo' => $codTienda,
-                    'tienda' => $nomTienda,
-                ];
-                continue;
-            }
-
-            $tBD = $tiendasBD[$codTienda];
-            $gerenteBD = trim(($tBD->cr_nom ?? '') . ' ' . ($tBD->cr_ape ?? ''));
-
-            // Validar gerente (case-insensitive, sin tildes/espacios extra)
-            if ($gerenteX !== '' && $this->normalizarTexto($gerenteX) !== $this->normalizarTexto($gerenteBD)) {
-                $erroresGerentes[] = [
-                    'fila'        => $i + 1,
-                    'codigo'      => $codTienda,
-                    'tienda'      => $nomTienda,
-                    'gerente_xls' => $gerenteX,
-                    'gerente_bd'  => $gerenteBD ?: '(sin asignar)',
-                ];
-                continue;
-            }
-
-            $tiendasOk++;
-
-            // Leer cuota por cada categoría
-            foreach ($colsCategoria as $colIdx => $cat) {
-                $valor = $row[$colIdx] ?? null;
-                if ($valor === null || $valor === '' || (int)$valor <= 0) continue;
-
-                $existente = DB::table('so_cuota_tienda')
-                    ->where('id_tienda', $tBD->id)
-                    ->where('id_categoria_gr', $cat['id'])
-                    ->where('mes', $mes)
-                    ->where('anio', $anio)
-                    ->exists();
-
-                if ($existente) {
-                    $cuotasASobrescribir++;
+                if (isset($categoriasBD[$norm])) {
+                    $catCols[$colIdx] = [
+                        'id'        => $categoriasBD[$norm]->id,
+                        'nombre'    => $categoriasBD[$norm]->nombre,
+                        'col_header'=> $colStr,
+                    ];
                 } else {
-                    $cuotasNuevas++;
+                    // Header de categoría que no matchea con BD
+                    $erroresCategorias[] = [
+                        'hoja'   => $tituloHoja,
+                        'header' => $v,
+                    ];
+                }
+            }
+
+            if (empty($catCols)) {
+                $hojasOmitidas[] = [
+                    'hoja'   => $tituloHoja,
+                    'motivo' => 'Sin categorías reconocidas en R2 (hoja con formato viejo o vacía)',
+                ];
+                continue;
+            }
+
+            // 2. Para cada categoría, buscar la columna de "Cuota" en R3 mirando a la derecha
+            foreach ($catCols as $cIdx => &$cat) {
+                $cuotaCol = null;
+                // Limitar búsqueda al siguiente header de categoría
+                $siguienteCat = null;
+                foreach ($catCols as $otroIdx => $_) {
+                    if ($otroIdx > $cIdx && ($siguienteCat === null || $otroIdx < $siguienteCat)) {
+                        $siguienteCat = $otroIdx;
+                    }
+                }
+                $limite = $siguienteCat ?? min($hcIdx + 1, $cIdx + 10);
+
+                for ($colIdx = $cIdx; $colIdx < $limite; $colIdx++) {
+                    $colStr = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIdx);
+                    $sub = $this->normalizarTexto((string)$sheet->getCell($colStr . '3')->getValue());
+                    if (strpos($sub, 'CUOTA') === 0) {
+                        $cuotaCol = $colIdx;
+                        break;
+                    }
+                }
+                $cat['cuota_col_idx'] = $cuotaCol;
+                $cat['cuota_col_str'] = $cuotaCol ? \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($cuotaCol) : null;
+            }
+            unset($cat);
+
+            // 3. Recolectar nombres de categorías detectadas para el resumen
+            foreach ($catCols as $c) {
+                if (!in_array($c['nombre'], $categoriasDetectadasAll, true)) {
+                    $categoriasDetectadasAll[] = $c['nombre'];
+                }
+            }
+
+            // 4. Iterar filas de tiendas a partir de R4
+            $tiendasEnHoja = 0;
+            for ($r = 4; $r <= $hr; $r++) {
+                $gerenteX  = trim((string)$sheet->getCell('A' . $r)->getValue());
+                $codTiendaRaw = trim((string)$sheet->getCell('C' . $r)->getValue());
+                $nomTienda = trim((string)$sheet->getCell('D' . $r)->getValue());
+
+                // Saltar fila TOTAL o vacía
+                if (mb_strtoupper($nomTienda) === 'TOTAL' || $codTiendaRaw === '') continue;
+                if ($gerenteX === '' && $codTiendaRaw === '' && $nomTienda === '') continue;
+
+                $filasLeidas++;
+
+                // Normalizar código: el Excel lo trae con ceros a la izquierda (000019), BD lo guarda numérico (19)
+                $codTienda = ltrim($codTiendaRaw, '0');
+                if ($codTienda === '') $codTienda = '0';
+
+                if (!isset($tiendasBD[$codTienda])) {
+                    $erroresTiendas[] = [
+                        'hoja'   => $tituloHoja,
+                        'fila'   => $r,
+                        'codigo' => $codTiendaRaw,
+                        'tienda' => $nomTienda,
+                    ];
+                    continue;
                 }
 
-                $cuotasParaUpsert[] = [
-                    'id_tienda'       => $tBD->id,
-                    'id_categoria_gr' => $cat['id'],
-                    'cuota_und'       => (int)$valor,
-                ];
+                $tBD = $tiendasBD[$codTienda];
+                $gerenteBD = trim(($tBD->cr_nom ?? '') . ' ' . ($tBD->cr_ape ?? ''));
+
+                if ($gerenteX !== '' && $this->normalizarTexto($gerenteX) !== $this->normalizarTexto($gerenteBD)) {
+                    $erroresGerentes[] = [
+                        'hoja'        => $tituloHoja,
+                        'fila'        => $r,
+                        'codigo'      => $codTienda,
+                        'tienda'      => $nomTienda,
+                        'gerente_xls' => $gerenteX,
+                        'gerente_bd'  => $gerenteBD ?: '(sin asignar)',
+                    ];
+                    continue;
+                }
+
+                $tiendasOk++;
+                $tiendasEnHoja++;
+
+                // Leer cuota por cada categoría
+                foreach ($catCols as $cat) {
+                    if (!$cat['cuota_col_idx']) continue;
+                    $valor = $sheet->getCell($cat['cuota_col_str'] . $r)->getValue();
+                    if ($valor === null || $valor === '' || !is_numeric($valor) || (int)$valor <= 0) continue;
+
+                    $existente = DB::table('so_cuota_tienda')
+                        ->where('id_tienda', $tBD->id)
+                        ->where('id_categoria_gr', $cat['id'])
+                        ->where('mes', $mes)
+                        ->where('anio', $anio)
+                        ->exists();
+
+                    if ($existente) $cuotasASobrescribir++; else $cuotasNuevas++;
+
+                    $cuotasParaUpsert[] = [
+                        'id_tienda'       => $tBD->id,
+                        'id_categoria_gr' => $cat['id'],
+                        'cuota_und'       => (int)$valor,
+                    ];
+                }
             }
+
+            $hojasProcesadas[] = [
+                'hoja'       => $tituloHoja,
+                'tiendas'    => $tiendasEnHoja,
+                'categorias' => array_values(array_map(fn($c) => $c['nombre'], $catCols)),
+            ];
         }
 
-        $ok = empty($erroresTiendas) && empty($erroresCategorias) && empty($erroresGerentes);
+        // Deduplicar errores de categorías (mismo header puede aparecer en varias hojas)
+        $erroresCategorias = array_values(array_unique(array_map(fn($e) => $e['header'] ?? $e, $erroresCategorias)));
+
+        $ok = empty($erroresTiendas) && empty($erroresCategorias) && empty($erroresGerentes) && !empty($hojasProcesadas);
 
         return [
             'ok'                => $ok,
             'resumen'           => [
-                'filas_leidas'         => $filasLeidas,
-                'tiendas_ok'           => $tiendasOk,
-                'cuotas_nuevas'        => $cuotasNuevas,
-                'cuotas_a_sobrescribir'=> $cuotasASobrescribir,
-                'categorias_detectadas'=> array_values(array_map(fn($c) => $c['nombre'], $colsCategoria)),
+                'hojas_procesadas'      => count($hojasProcesadas),
+                'hojas_omitidas'        => count($hojasOmitidas),
+                'filas_leidas'          => $filasLeidas,
+                'tiendas_ok'            => $tiendasOk,
+                'cuotas_nuevas'         => $cuotasNuevas,
+                'cuotas_a_sobrescribir' => $cuotasASobrescribir,
+                'categorias_detectadas' => $categoriasDetectadasAll,
             ],
+            'hojas_procesadas'   => $hojasProcesadas,
+            'hojas_omitidas'     => $hojasOmitidas,
             'errores_tiendas'    => $erroresTiendas,
             'errores_categorias' => $erroresCategorias,
             'errores_gerentes'   => $erroresGerentes,

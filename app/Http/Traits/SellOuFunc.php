@@ -119,6 +119,28 @@ trait SellOuFunc
     }
 
     /**
+     * F3: Si el producto pertenece a una marca con incentivo activo y NO tiene segmento
+     * asignado, devuelve un mensaje de advertencia (la comisión por incentivo no se podrá calcular).
+     */
+    public function validar_producto_sin_segmento($id_producto, $nombre_marca, $producto)
+    {
+        $nombre_marca = strtoupper(trim((string)$nombre_marca));
+        if ($nombre_marca === '') return null;
+
+        $marca = DB::table('so_marca')
+            ->whereRaw('UPPER(TRIM(marca)) = ?', [$nombre_marca])
+            ->first();
+        if (!$marca || !$marca->tiene_incentivo) return null;
+
+        $idSeg = DB::table('so_products')->where('id', $id_producto)->value('id_segmento');
+        if ($idSeg) return null; // ya tiene segmento
+
+        return "El producto '{$producto}' (marca {$nombre_marca}) NO tiene segmento asignado. "
+             . "Como {$nombre_marca} tiene incentivo por cuota, asígnele el segmento en 'SellOut > Configurar > Productos' "
+             . "o llene la columna R (Segmento) en el Excel. Sin segmento no se podrá calcular su comisión por incentivo.";
+    }
+
+    /**
      * F3: Verifica que la marca del Excel tenga al menos una categoría asignada en BD.
      * Si no tiene, devuelve un mensaje listo para mostrar como advertencia.
      * No corrige nada automáticamente — solo reporta. Idempotente.

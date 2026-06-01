@@ -60,8 +60,14 @@
                             <th data-field="cod_mgta" data-sortable="true">COD MGTA</th>
                             <th data-field="ref_prov" data-sortable="true">REF PROV</th>
                             <th data-field="cod_barra" data-sortable="true">COD BARRA</th>
+                            <th data-field="cod_barra2" data-visible="false">CB2</th>
+                            <th data-field="cod_barra3" data-visible="false">CB3</th>
+                            <th data-field="cod_barra4" data-visible="false">CB4</th>
+                            <th data-field="cod_barra5" data-visible="false">CB5</th>
                             <th data-field="marca" data-sortable="true">MARCA</th>
                             <th data-field="linea" data-sortable="true">LINEA</th>
+                            <th data-field="segmento" data-sortable="true">SEGMENTO</th>
+                            <th data-field="id_segmento" data-visible="false">IDSEG</th>
                             <th data-field="producto" data-sortable="true">PRODUCTO</th>
                             <th data-field="pvs" data-sortable="true" class="text-right">PV T $</th>
                             <th data-field="pvm" data-sortable="true" class="text-right">PV M $</th>
@@ -100,10 +106,33 @@
                         <div class="form-group col-md-3">
                             <label for="id">Cod Barra</label>
                             <input type="text" name="cod_bar" id="cod_bar" class="form-control" maxlength="20" placeholder="Cod Barra" required>
-                        </div>                        
+                        </div>
                     </div>
                     <div class="row">
-                        <div class="form-group col-md-6">
+                        <div class="form-group col-md-12">
+                            <label class="small text-muted"><i class="fas fa-info-circle"></i> Códigos de barra alternativos (versiones anteriores que aún existen en tiendas)</label>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-3">
+                            <label for="cod_bar2" class="small">Cod Barra Alt. 2</label>
+                            <input type="text" name="cod_bar2" id="cod_bar2" class="form-control" maxlength="20" placeholder="Opcional">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="cod_bar3" class="small">Cod Barra Alt. 3</label>
+                            <input type="text" name="cod_bar3" id="cod_bar3" class="form-control" maxlength="20" placeholder="Opcional">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="cod_bar4" class="small">Cod Barra Alt. 4</label>
+                            <input type="text" name="cod_bar4" id="cod_bar4" class="form-control" maxlength="20" placeholder="Opcional">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="cod_bar5" class="small">Cod Barra Alt. 5</label>
+                            <input type="text" name="cod_bar5" id="cod_bar5" class="form-control" maxlength="20" placeholder="Opcional">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-md-4">
                             <label for="id">Marca</label>
                             <select name="marca" id="marca" class="form-control" required>
                                 <option value="">Seleccione</option>
@@ -112,10 +141,16 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="form-group col-md-6">
+                        <div class="form-group col-md-4">
                             <label for="id">Linea</label>
                             <select name="linea" id="linea" class="form-control" required>
                                 <option value="">Seleccione</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="id">Segmento <small class="text-muted">(solo marcas con incentivo)</small></label>
+                            <select name="segmento" id="segmento" class="form-control">
+                                <option value="">Sin segmento</option>
                             </select>
                         </div>
                     </div>
@@ -213,10 +248,15 @@
                 $('#cod_mgt').val(row.cod_mgta);
                 $('#ref_pro').val(row.ref_prov);
                 $('#cod_bar').val(row.cod_barra);
+                $('#cod_bar2').val(row.cod_barra2 || '');
+                $('#cod_bar3').val(row.cod_barra3 || '');
+                $('#cod_bar4').val(row.cod_barra4 || '');
+                $('#cod_bar5').val(row.cod_barra5 || '');
                 $("select#marca option").each(function(){this.selected = (this.text == row.marca);});
                 $("#marca").change();
                 setTimeout(function() {
                        $("select#linea option").each(function(){this.selected = (this.text == row.linea);});
+                       $('#segmento').val(row.id_segmento || '');
                 }, 700);
                 $('#product').val(row.producto);
                 $('#pvs').val(row.pvs);
@@ -314,9 +354,10 @@
 
         $('#marca').on('change',function()
         {
+            var idMarca = $('#marca').val();
             $('#linea').empty();
             $('#linea').html('cargando...');
-            $.get("listlineap", {id_m:$('#marca').val()})
+            $.get("listlineap", {id_m:idMarca})
             .done(function( data ) {
                 $("#linea").append('<option selected value="">Seleccione</option>');
                 $.each(data,function(key, registro) {
@@ -326,6 +367,15 @@
             .fail(function(data) {
                 console.log(data);
                 alert( "error" );
+            });
+
+            // Cargar segmentos de la marca (solo aplican a marcas con incentivo)
+            $('#segmento').empty().append('<option value="">Sin segmento</option>');
+            $.get("{{url('listsegmentosprod')}}", {id_m:idMarca})
+            .done(function( data ) {
+                $.each(data,function(key, registro) {
+                    $("#segmento").append('<option value='+registro.id+'>'+registro.nombre+'</option>');
+                });
             });
         });
 

@@ -119,6 +119,7 @@ Route::post('tiendasdel','TiendaController@eliminar');
 Route::get('tiendafind','TiendaController@buscar');
 
 Route::get('listlineap','ProductosController@linea');
+Route::get('listsegmentosprod','ProductosController@segmentos');
 Route::get('listproductos','ProductosController@listar');
 Route::get('productos','ProductosController@productos');
 Route::post('productadd','ProductosController@guardar');
@@ -194,6 +195,7 @@ Route::post('cuotadel', 'CuotaTiendaController@eliminar');
 // F2 - Importación masiva de Cuotas por Excel
 Route::get('cuotas-importar',       'CuotaImportController@index');
 Route::get('cuotas-plantilla',      'CuotaImportController@plantilla');
+Route::get('cuotas-reporte',        'CuotaImportController@reporte');
 Route::post('cuotas-previsualizar', 'CuotaImportController@previsualizar');
 Route::post('cuotas-confirmar',     'CuotaImportController@confirmar');
 
@@ -215,3 +217,14 @@ Route::get('cobertura-gr-export-detalle',  'CoberturaGRController@exportarDetall
 Route::get('comision-compania',          'ComisionCompaniaController@index');
 Route::get('comision-compania-obtener',  'ComisionCompaniaController@obtener');
 Route::get('comision-compania-exportar', 'ComisionCompaniaController@exportar');
+
+// G - Validador PDF/Excel tienda vs SellOut consultora
+Route::get('validador',           'ValidadorController@index');
+Route::post('validador-procesar', 'ValidadorController@validar');
+Route::post('validador-asociar',  'ValidadorController@asociarCodigo');
+
+// F7 - Catálogo de Formas de Pago
+Route::get('formaspago',     'FormaPagoController@index');
+Route::get('listformapago',  'FormaPagoController@listar');
+Route::post('formapagoadd',  'FormaPagoController@guardar');
+Route::post('formapagodel',  'FormaPagoController@eliminar');

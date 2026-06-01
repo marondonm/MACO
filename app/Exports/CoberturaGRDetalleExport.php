@@ -23,7 +23,7 @@ class CoberturaGRDetalleExport implements FromArray, WithHeadings, ShouldAutoSiz
     {
         $this->mes = (int)$mes;
         $this->anio = (int)$anio;
-        $this->categorias = DB::table('so_categoria_gr')->where('activo', 1)->orderBy('nombre')->get();
+        $this->categorias = DB::table('so_categoria_gr')->where('activo', 1)->orderBy('orden')->orderBy('nombre')->get();
     }
 
     public function title(): string

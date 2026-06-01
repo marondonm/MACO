@@ -66,8 +66,11 @@
 
             <div class="row">
                 <div class="col-md-12">
-                    <a href="{{ url('cuotas-plantilla') }}" class="btn btn-secondary">
+                    <a href="#" id="btnPlantilla" class="btn btn-secondary">
                         <i class="fas fa-download"></i> Descargar plantilla
+                    </a>
+                    <a href="#" id="btnVerCuotas" class="btn btn-primary">
+                        <i class="fas fa-table"></i> Ver cuotas cargadas
                     </a>
                     @if(in_array('addSel',$permisos))
                     <button type="submit" id="btnPrev" class="btn btn-info">
@@ -96,10 +99,12 @@
         var s = an.resumen || {};
         var html = '<div class="card mb-4"><div class="card-header bg-light"><i class="fas fa-clipboard-list"></i> Resumen del análisis</div><div class="card-body">';
         html += '<div class="row text-center">';
-        html += '<div class="col-md-3"><div class="border rounded p-2"><h3 class="mb-0">' + (s.filas_leidas || 0) + '</h3><small>Filas leídas</small></div></div>';
-        html += '<div class="col-md-3"><div class="border rounded p-2 border-success"><h3 class="mb-0 text-success">' + (s.tiendas_ok || 0) + '</h3><small>Tiendas OK</small></div></div>';
-        html += '<div class="col-md-3"><div class="border rounded p-2 border-info"><h3 class="mb-0 text-info">' + (s.cuotas_nuevas || 0) + '</h3><small>Cuotas nuevas</small></div></div>';
-        html += '<div class="col-md-3"><div class="border rounded p-2 border-warning"><h3 class="mb-0 text-warning">' + (s.cuotas_a_sobrescribir || 0) + '</h3><small>A sobrescribir</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2"><h4 class="mb-0">' + (s.hojas_procesadas || 0) + '</h4><small>Hojas procesadas</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-secondary"><h4 class="mb-0 text-secondary">' + (s.hojas_omitidas || 0) + '</h4><small>Hojas omitidas</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2"><h4 class="mb-0">' + (s.filas_leidas || 0) + '</h4><small>Filas leídas</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-success"><h4 class="mb-0 text-success">' + (s.tiendas_ok || 0) + '</h4><small>Tiendas OK</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-info"><h4 class="mb-0 text-info">' + (s.cuotas_nuevas || 0) + '</h4><small>Cuotas nuevas</small></div></div>';
+        html += '<div class="col"><div class="border rounded p-2 border-warning"><h4 class="mb-0 text-warning">' + (s.cuotas_a_sobrescribir || 0) + '</h4><small>A sobrescribir</small></div></div>';
         html += '</div>';
 
         if (s.categorias_detectadas && s.categorias_detectadas.length) {
@@ -109,13 +114,36 @@
         return html;
     }
 
+    function renderHojasProcesadas(arr) {
+        if (!arr || !arr.length) return '';
+        var html = '<div class="card mb-3"><div class="card-header bg-light"><i class="fas fa-file-alt"></i> Hojas procesadas</div><div class="card-body p-0">';
+        html += '<table class="table table-sm mb-0"><thead><tr><th>Hoja</th><th class="text-right">Tiendas</th><th>Categorías detectadas</th></tr></thead><tbody>';
+        arr.forEach(function(h) {
+            html += '<tr><td><strong>' + h.hoja + '</strong></td><td class="text-right">' + h.tiendas + '</td><td><small>' + (h.categorias || []).join(', ') + '</small></td></tr>';
+        });
+        html += '</tbody></table></div></div>';
+        return html;
+    }
+
+    function renderHojasOmitidas(arr) {
+        if (!arr || !arr.length) return '';
+        var html = '<div class="card mb-3 border-secondary"><div class="card-header bg-secondary text-white"><i class="fas fa-info-circle"></i> Hojas omitidas (' + arr.length + ')</div><div class="card-body">';
+        html += '<p class="mb-2 small">Estas hojas del archivo no se procesaron por no tener el formato esperado. La gerente las actualizará al mismo formato que la hoja modelo y se procesarán al volver a subir.</p>';
+        html += '<table class="table table-sm table-bordered"><thead><tr><th>Hoja</th><th>Motivo</th></tr></thead><tbody>';
+        arr.forEach(function(h) {
+            html += '<tr><td><strong>' + h.hoja + '</strong></td><td>' + h.motivo + '</td></tr>';
+        });
+        html += '</tbody></table></div></div>';
+        return html;
+    }
+
     function renderErroresTiendas(errs) {
         if (!errs || !errs.length) return '';
         var html = '<div class="card mb-3 border-danger"><div class="card-header bg-danger text-white"><i class="fas fa-exclamation-triangle"></i> Tiendas no encontradas en BD (' + errs.length + ')</div><div class="card-body">';
         html += '<p class="mb-2">Las siguientes tiendas están en el Excel pero no existen en el sistema. Créelas en <a href="{{url('tiendas')}}" target="_blank">SellOut > Configurar > Tiendas</a> y vuelva a intentar.</p>';
-        html += '<table class="table table-sm table-bordered"><thead><tr><th>Fila</th><th>Código</th><th>Tienda</th></tr></thead><tbody>';
+        html += '<table class="table table-sm table-bordered"><thead><tr><th>Hoja</th><th>Fila</th><th>Código</th><th>Tienda</th></tr></thead><tbody>';
         errs.forEach(function(e) {
-            html += '<tr><td>' + e.fila + '</td><td>' + e.codigo + '</td><td>' + e.tienda + '</td></tr>';
+            html += '<tr><td>' + (e.hoja || '-') + '</td><td>' + e.fila + '</td><td>' + e.codigo + '</td><td>' + e.tienda + '</td></tr>';
         });
         html += '</tbody></table></div></div>';
         return html;
@@ -134,14 +162,30 @@
     function renderErroresGerentes(errs) {
         if (!errs || !errs.length) return '';
         var html = '<div class="card mb-3 border-danger"><div class="card-header bg-danger text-white"><i class="fas fa-exclamation-triangle"></i> Gerentes Regionales que no coinciden (' + errs.length + ')</div><div class="card-body">';
-        html += '<p class="mb-2">En estas tiendas el gerente del Excel no coincide con el asignado en BD. Corrija en <a href="{{url('tiendas')}}" target="_blank">Tiendas</a> o en el Excel.</p>';
-        html += '<table class="table table-sm table-bordered"><thead><tr><th>Fila</th><th>Código</th><th>Tienda</th><th>Gerente (Excel)</th><th>Gerente (BD)</th></tr></thead><tbody>';
+        html += '<p class="mb-2">En estas tiendas el gerente del Excel no coincide con el asignado en BD. <strong>Para asignar el gerente regional vaya a:</strong> <a href="{{url('tiendas')}}" target="_blank">SellOut &gt; Configurar &gt; Tiendas</a>, busque la tienda, dele <em>Editar</em> y seleccione el <strong>Coordinador Regional</strong> correcto. También puede corregir el nombre en el Excel.</p>';
+        html += '<table class="table table-sm table-bordered"><thead><tr><th>Hoja</th><th>Fila</th><th>Código</th><th>Tienda</th><th>Gerente (Excel)</th><th>Gerente (BD)</th></tr></thead><tbody>';
         errs.forEach(function(e) {
-            html += '<tr><td>' + e.fila + '</td><td>' + e.codigo + '</td><td>' + e.tienda + '</td><td>' + e.gerente_xls + '</td><td>' + e.gerente_bd + '</td></tr>';
+            html += '<tr><td>' + (e.hoja || '-') + '</td><td>' + e.fila + '</td><td>' + e.codigo + '</td><td>' + e.tienda + '</td><td>' + e.gerente_xls + '</td><td>' + e.gerente_bd + '</td></tr>';
         });
         html += '</tbody></table></div></div>';
         return html;
     }
+
+    // Botón descargar plantilla: usa el mes/año seleccionados del formulario
+    $('#btnPlantilla').click(function(e) {
+        e.preventDefault();
+        var mes = $('#mes').val();
+        var anio = $('#anio').val();
+        window.location.href = "{{url('cuotas-plantilla')}}?mes=" + mes + "&anio=" + anio;
+    });
+
+    // Botón ver cuotas cargadas: abre el reporte con el mes/año seleccionados
+    $('#btnVerCuotas').click(function(e) {
+        e.preventDefault();
+        var mes = $('#mes').val();
+        var anio = $('#anio').val();
+        window.location.href = "{{url('cuotas-reporte')}}?mes=" + mes + "&anio=" + anio;
+    });
 
     $('#formImport').submit(function(e) {
         e.preventDefault();
@@ -168,6 +212,8 @@
 
                 var an = resp.analisis;
                 var html = renderResumen(an);
+                html += renderHojasProcesadas(an.hojas_procesadas);
+                html += renderHojasOmitidas(an.hojas_omitidas);
                 html += renderErroresTiendas(an.errores_tiendas);
                 html += renderErroresCategorias(an.errores_categorias);
                 html += renderErroresGerentes(an.errores_gerentes);
