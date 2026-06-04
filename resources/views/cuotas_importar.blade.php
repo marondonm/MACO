@@ -42,6 +42,24 @@
         <form id="formImport" enctype="multipart/form-data" autocomplete="off">
             @csrf
             <div class="row">
+                <div class="form-group col-md-12">
+                    <label class="mr-3"><strong>Tipo de cuotas:</strong></label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="tipo" id="tipoRegular" value="regular" checked>
+                        <label class="form-check-label" for="tipoRegular">
+                            <strong>Regular</strong> <small class="text-muted">(formato bloqueado con todas las categorías por gerente regional)</small>
+                        </label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="tipo" id="tipoPropias" value="propias">
+                        <label class="form-check-label" for="tipoPropias">
+                            <strong>Tiendas propias</strong> <small class="text-muted">(GLAM/ECLAT, solo cuota OLLE)</small>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <hr class="my-2">
+            <div class="row">
                 <div class="form-group col-md-3">
                     <label for="mes">Mes de las cuotas</label>
                     <select name="mes" id="mes" class="form-control" required>
@@ -171,12 +189,23 @@
         return html;
     }
 
-    // Botón descargar plantilla: usa el mes/año seleccionados del formulario
+    // Botón descargar plantilla: usa el mes/año/tipo seleccionados del formulario
     $('#btnPlantilla').click(function(e) {
         e.preventDefault();
         var mes = $('#mes').val();
         var anio = $('#anio').val();
-        window.location.href = "{{url('cuotas-plantilla')}}?mes=" + mes + "&anio=" + anio;
+        var tipo = $('input[name="tipo"]:checked').val() || 'regular';
+        window.location.href = "{{url('cuotas-plantilla')}}?mes=" + mes + "&anio=" + anio + "&tipo=" + tipo;
+    });
+
+    // Cambiar texto del botón "Descargar plantilla" según el tipo seleccionado
+    $('input[name="tipo"]').change(function() {
+        var tipo = $(this).val();
+        if (tipo === 'propias') {
+            $('#btnPlantilla').html('<i class="fas fa-download"></i> Descargar plantilla Tiendas Propias');
+        } else {
+            $('#btnPlantilla').html('<i class="fas fa-download"></i> Descargar plantilla');
+        }
     });
 
     // Botón ver cuotas cargadas: abre el reporte con el mes/año seleccionados

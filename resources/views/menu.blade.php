@@ -61,6 +61,10 @@
                         <div class="sb-nav-link-icon"><i class="fas fa-check-double"></i></div>
                             Validar Carga
                         </a>
+                        <a class="nav-link" href="{{ url('validador-sellout-xls') }}">
+                        <div class="sb-nav-link-icon"><i class="fas fa-clipboard-check"></i></div>
+                            Validador SellOut XLS
+                        </a>
                     @endif
 {{--                    <div class="sb-sidenav-menu-heading">Reportes</div>
                         <a class="nav-link" href="{{url('com_pto_cons')}}">

@@ -223,6 +223,11 @@ Route::get('validador',           'ValidadorController@index');
 Route::post('validador-procesar', 'ValidadorController@validar');
 Route::post('validador-asociar',  'ValidadorController@asociarCodigo');
 
+Route::get('validador-sellout-xls',           'ValidadorSelloutXlsController@index');
+Route::post('validador-sellout-xls-procesar', 'ValidadorSelloutXlsController@procesar');
+Route::post('validador-sellout-xls-confirmar','ValidadorSelloutXlsController@confirmar');
+Route::get('validador-sellout-xls-plantilla', 'ValidadorSelloutXlsController@plantilla');
+
 // F7 - Catálogo de Formas de Pago
 Route::get('formaspago',     'FormaPagoController@index');
 Route::get('listformapago',  'FormaPagoController@listar');

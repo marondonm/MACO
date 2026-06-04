@@ -30,7 +30,7 @@ class ValidadorController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'tienda'   => 'required|array|min:1',
-            'tienda.*' => 'file|mimes:pdf,xlsx,xls',
+            'tienda.*' => 'file|mimes:pdf,xlsx,xls,jpg,jpeg,png',
             'excel'    => 'required|array|min:1',
             'excel.*'  => 'file|mimes:xlsx,xls',
         ]);
@@ -44,29 +44,42 @@ class ValidadorController extends Controller
         try {
             $parser = new ValidadorParser();
 
+            // Cargar mapa BD primero para poder consolidar por id_producto (un producto, varios códigos)
+            $mapaCodigos = $this->cargarMapaCodigos();
+            // Mapa Excel: códigos vistos en archivos → llave canónica. Permite que productos sin
+            // match en BD se unifiquen entre tienda y consultora si comparten cualquier código.
+            $mapaExcel = [];
+
             // ── Parsear archivos de tienda
-            $tiendaProductos = [];   // cod_barra => producto consolidado
+            $tiendaProductos = [];
             $tiendaErrores = [];
             $tiendaArchivos = [];
             $tiendaTotalUnd = 0;
 
             foreach ($request->file('tienda') as $file) {
-                $r = $parser->parseArchivo($file->getRealPath(), $file->getClientOriginalName());
+                $nombreArch = $file->getClientOriginalName();
+                $r = $parser->parseArchivo($file->getRealPath(), $nombreArch);
                 $tiendaArchivos[] = [
-                    'nombre'  => $file->getClientOriginalName(),
+                    'nombre'  => $nombreArch,
                     'formato' => $r['formato'],
                     'cant'    => count($r['productos']),
                     'unidades'=> $r['total_unidades'],
                 ];
-                foreach ($r['errores'] as $e) $tiendaErrores[] = "[" . $file->getClientOriginalName() . "] " . $e;
+                foreach ($r['errores'] as $e) $tiendaErrores[] = "[" . $nombreArch . "] " . $e;
                 foreach ($r['productos'] as $p) {
-                    // Consolidar por código principal
-                    $k = $p['cod_barra'];
+                    $k = $this->llaveCanonica($p, $mapaCodigos, $mapaExcel);
                     if (!isset($tiendaProductos[$k])) {
+                        $p['archivos'] = [$nombreArch];
                         $tiendaProductos[$k] = $p;
                     } else {
                         $tiendaProductos[$k]['cantidad'] += $p['cantidad'];
+                        if (!in_array($nombreArch, $tiendaProductos[$k]['archivos'])) {
+                            $tiendaProductos[$k]['archivos'][] = $nombreArch;
+                        }
                     }
+                    // Registrar todos los códigos del producto apuntando a esta llave (para que el
+                    // otro lado encuentre match aunque BD no tenga el código)
+                    $this->registrarCodigosEnMapa($p, $k, $mapaExcel);
                 }
                 $tiendaTotalUnd += $r['total_unidades'];
             }
@@ -79,9 +92,10 @@ class ValidadorController extends Controller
             $formatosConsultora = [];
 
             foreach ($request->file('excel') as $excel) {
-                $r = $parser->parseArchivo($excel->getRealPath(), $excel->getClientOriginalName());
+                $nombreArch = $excel->getClientOriginalName();
+                $r = $parser->parseArchivo($excel->getRealPath(), $nombreArch);
                 $consultoraArchivos[] = [
-                    'nombre'   => $excel->getClientOriginalName(),
+                    'nombre'   => $nombreArch,
                     'formato'  => $r['formato'],
                     'cant'     => count($r['productos']),
                     'unidades' => $r['total_unidades'],
@@ -89,17 +103,22 @@ class ValidadorController extends Controller
                 ];
                 $formatosConsultora[] = $r['formato'];
                 if ($r['formato'] === 'DESCONOCIDO') {
-                    $consultoraErrores[] = "[" . $excel->getClientOriginalName() . "] No se reconoció el formato";
+                    $consultoraErrores[] = "[" . $nombreArch . "] No se reconoció el formato";
                     continue;
                 }
-                foreach ($r['errores'] as $e) $consultoraErrores[] = "[" . $excel->getClientOriginalName() . "] " . $e;
+                foreach ($r['errores'] as $e) $consultoraErrores[] = "[" . $nombreArch . "] " . $e;
                 foreach ($r['productos'] as $p) {
-                    $k = $p['cod_barra'];
+                    $k = $this->llaveCanonica($p, $mapaCodigos, $mapaExcel);
                     if (!isset($consultoraProductos[$k])) {
+                        $p['archivos'] = [$nombreArch];
                         $consultoraProductos[$k] = $p;
                     } else {
                         $consultoraProductos[$k]['cantidad'] += $p['cantidad'];
+                        if (!in_array($nombreArch, $consultoraProductos[$k]['archivos'])) {
+                            $consultoraProductos[$k]['archivos'][] = $nombreArch;
+                        }
                     }
+                    $this->registrarCodigosEnMapa($p, $k, $mapaExcel);
                 }
                 $consultoraTotalUnd += $r['total_unidades'];
             }
@@ -111,14 +130,15 @@ class ValidadorController extends Controller
                 ];
             }
 
-            // ── Cargar mapa: codigo → id_producto (incluye cod_barra y cod_barra2..5)
-            $mapaCodigos = $this->cargarMapaCodigos();
+            // Reconciliación: si un producto quedó con llave literal pero el otro lado encontró
+            // match en BD, mover ese producto a la llave "ID:X" para que matcheen correctamente.
+            $this->reconciliarConMapaBD($tiendaProductos, $mapaExcel);
+            $this->reconciliarConMapaBD($consultoraProductos, $mapaExcel);
 
-            // ── Re-indexar consultora por llave canónica (id_producto si está en BD, sino el código)
+            // consultora ya viene consolidado por llave canónica
             $consultoraIndexada = [];
-            foreach ($consultoraProductos as $cod => $c) {
-                $llave = isset($mapaCodigos[$cod]) ? ('ID:' . $mapaCodigos[$cod]) : $cod;
-                $c['cod_original'] = $cod;
+            foreach ($consultoraProductos as $llave => $c) {
+                $c['cod_original'] = $c['cod_barra'];
                 $consultoraIndexada[$llave] = $c;
             }
 
@@ -129,24 +149,8 @@ class ValidadorController extends Controller
             $soloConsultora = [];
             $consultoraUsados = [];
 
-            foreach ($tiendaProductos as $t) {
-                // Calcular llave canónica del producto de tienda
-                $llaveT = null;
-                $codUsado = null;
-                if (isset($mapaCodigos[$t['cod_barra']])) {
-                    $llaveT = 'ID:' . $mapaCodigos[$t['cod_barra']];
-                    $codUsado = $t['cod_barra'];
-                } elseif (!empty($t['cod_barra_alt']) && isset($mapaCodigos[$t['cod_barra_alt']])) {
-                    $llaveT = 'ID:' . $mapaCodigos[$t['cod_barra_alt']];
-                    $codUsado = $t['cod_barra_alt'];
-                } else {
-                    // No está en BD: probar match directo por código
-                    if (isset($consultoraIndexada[$t['cod_barra']])) {
-                        $llaveT = $t['cod_barra'];
-                    } elseif (!empty($t['cod_barra_alt']) && isset($consultoraIndexada[$t['cod_barra_alt']])) {
-                        $llaveT = $t['cod_barra_alt'];
-                    }
-                }
+            foreach ($tiendaProductos as $llaveT => $t) {
+                $codUsado = $t['cod_barra'];
 
                 if ($llaveT && isset($consultoraIndexada[$llaveT])) {
                     $c = $consultoraIndexada[$llaveT];
@@ -166,6 +170,8 @@ class ValidadorController extends Controller
                             'tienda'      => (int)$t['cantidad'],
                             'consultora'  => (int)$c['cantidad'],
                             'diff'        => (int)$c['cantidad'] - (int)$t['cantidad'],
+                            'arch_tienda'     => $t['archivos'] ?? [],
+                            'arch_consultora' => $c['archivos'] ?? [],
                         ];
                     }
                 } else {
@@ -174,6 +180,7 @@ class ValidadorController extends Controller
                         'cod_barra_alt' => $t['cod_barra_alt'] ?? null,
                         'descripcion'   => $t['descripcion'],
                         'cantidad'      => (int)$t['cantidad'],
+                        'archivos'      => $t['archivos'] ?? [],
                     ];
                 }
             }
@@ -185,6 +192,7 @@ class ValidadorController extends Controller
                         'cod_barra'   => $c['cod_original'],
                         'descripcion' => $c['descripcion'],
                         'cantidad'    => (int)$c['cantidad'],
+                        'archivos'    => $c['archivos'] ?? [],
                     ];
                 }
             }
@@ -274,20 +282,130 @@ class ValidadorController extends Controller
      * Devuelve un mapa [codigo_barra => id_producto] incluyendo cod_barra y cod_barra2..5.
      * Permite reconocer que dos códigos distintos pertenecen al mismo producto.
      */
+    /**
+     * Carga un mapa "codigo normalizado" → id_producto que incluye TODOS los identificadores
+     * de so_products: cod_barra, cod_barra2..5, cod_solomon, cod_mgta, ref_prov.
+     *
+     * Los códigos se normalizan eliminando guiones y espacios para que `0-1094-001` (Excel
+     * Glam Eclat) matchee con `01094001` (BD). Las tiendas propias suelen traer codigos con
+     * guiones; en BD están sin guiones.
+     */
     private function cargarMapaCodigos(): array
     {
         $rows = DB::table('so_products')
-            ->select('id', 'cod_barra', 'cod_barra2', 'cod_barra3', 'cod_barra4', 'cod_barra5')
+            ->select('id', 'cod_barra', 'cod_barra2', 'cod_barra3', 'cod_barra4', 'cod_barra5',
+                     'cod_solomon', 'cod_mgta', 'ref_prov')
             ->get();
         $mapa = [];
         foreach ($rows as $r) {
-            foreach (['cod_barra','cod_barra2','cod_barra3','cod_barra4','cod_barra5'] as $c) {
-                if (!empty($r->$c)) {
-                    $mapa[trim((string)$r->$c)] = $r->id;
-                }
+            foreach (['cod_barra','cod_barra2','cod_barra3','cod_barra4','cod_barra5',
+                      'cod_solomon','cod_mgta','ref_prov'] as $c) {
+                $val = $this->normalizarCodigo((string)$r->$c);
+                if ($val !== '') $mapa[$val] = $r->id;
             }
         }
         return $mapa;
+    }
+
+    /** Quita guiones, espacios y normaliza a mayúsculas. */
+    private function normalizarCodigo(string $cod): string
+    {
+        return mb_strtoupper(preg_replace('/[\s\-]/', '', trim($cod)));
+    }
+
+    /**
+     * Devuelve la llave canónica para agrupar productos.
+     *
+     * Estrategia:
+     *  1. Probar cada código del producto contra mapa BD → "ID:X" si encuentra
+     *  2. Si no, probar contra mapaExcel (códigos ya vistos en otros productos del lote) →
+     *     usa la misma llave que el otro producto. Esto permite que tienda y consultora
+     *     matcheen aunque el código no esté en BD.
+     *  3. Si nada, usa el primer código disponible normalizado
+     */
+    private function llaveCanonica($producto, array $mapaBD, array $mapaExcel = []): string
+    {
+        $candidatos = [];
+        if (is_array($producto)) {
+            foreach (['cod_barra', 'cod_barra_alt', 'cod_barra_xls', 'cod_solomon', 'cod_mgta', 'ref_prov'] as $k) {
+                if (!empty($producto[$k])) $candidatos[] = $producto[$k];
+            }
+        } else {
+            $candidatos[] = $producto;
+        }
+
+        // 1. Match en BD (la fuente de verdad)
+        foreach ($candidatos as $c) {
+            $norm = $this->normalizarCodigo((string)$c);
+            if ($norm !== '' && isset($mapaBD[$norm])) return 'ID:' . $mapaBD[$norm];
+        }
+
+        // 2. Match en mapaExcel (códigos ya vistos en otros productos del mismo lote)
+        foreach ($candidatos as $c) {
+            $norm = $this->normalizarCodigo((string)$c);
+            if ($norm !== '' && isset($mapaExcel[$norm])) return $mapaExcel[$norm];
+        }
+
+        // 3. Sin match: usar el primer candidato normalizado como llave
+        return $this->normalizarCodigo($candidatos[0] ?? '');
+    }
+
+    /**
+     * Registra TODOS los códigos disponibles de un producto en el mapaExcel apuntando a la
+     * llave canónica que se le asignó. Las llaves "ID:X" (match BD) tienen prioridad sobre
+     * llaves literales: si una llave literal estaba registrada y llega una "ID:X" para el
+     * mismo código, se sobrescribe.
+     */
+    private function registrarCodigosEnMapa(array $producto, string $llave, array &$mapaExcel): void
+    {
+        foreach (['cod_barra', 'cod_barra_alt', 'cod_barra_xls', 'cod_solomon', 'cod_mgta', 'ref_prov'] as $k) {
+            if (empty($producto[$k])) continue;
+            $norm = $this->normalizarCodigo((string)$producto[$k]);
+            if ($norm === '') continue;
+            $existe = isset($mapaExcel[$norm]);
+            $nuevaEsBD = strpos($llave, 'ID:') === 0;
+            $existenteEsBD = $existe && strpos($mapaExcel[$norm], 'ID:') === 0;
+            // Solo escribir si: (a) no existía, o (b) la nueva es BD y la vieja no
+            if (!$existe || ($nuevaEsBD && !$existenteEsBD)) {
+                $mapaExcel[$norm] = $llave;
+            }
+        }
+    }
+
+    /**
+     * Después de procesar ambos lados, fusiona productos con llaves literales que ahora
+     * tienen una llave canónica "ID:X" mejor en mapaExcel (porque el otro lado encontró match
+     * en BD). Aplica a tienda y consultora por separado.
+     */
+    private function reconciliarConMapaBD(array &$productos, array $mapaExcel): void
+    {
+        $reasignaciones = [];
+        foreach ($productos as $llave => $p) {
+            if (strpos($llave, 'ID:') === 0) continue; // ya tiene llave BD
+            // Buscar si alguno de sus códigos ahora apunta a una llave "ID:X" en mapaExcel
+            foreach (['cod_barra', 'cod_barra_alt', 'cod_barra_xls', 'cod_solomon', 'cod_mgta', 'ref_prov'] as $k) {
+                if (empty($p[$k])) continue;
+                $norm = $this->normalizarCodigo((string)$p[$k]);
+                if ($norm !== '' && isset($mapaExcel[$norm]) && strpos($mapaExcel[$norm], 'ID:') === 0) {
+                    $reasignaciones[$llave] = $mapaExcel[$norm];
+                    break;
+                }
+            }
+        }
+        // Aplicar reasignaciones (fusionar bajo la nueva llave)
+        foreach ($reasignaciones as $llaveVieja => $llaveNueva) {
+            if (!isset($productos[$llaveVieja])) continue;
+            $p = $productos[$llaveVieja];
+            if (isset($productos[$llaveNueva])) {
+                $productos[$llaveNueva]['cantidad'] += $p['cantidad'];
+                $productos[$llaveNueva]['archivos'] = array_values(array_unique(array_merge(
+                    $productos[$llaveNueva]['archivos'] ?? [], $p['archivos'] ?? []
+                )));
+            } else {
+                $productos[$llaveNueva] = $p;
+            }
+            unset($productos[$llaveVieja]);
+        }
     }
 
     /**

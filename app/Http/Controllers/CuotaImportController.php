@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Cache;
 use App\Exports\PlantillaCuotasExport;
+use App\Exports\PlantillaCuotasPropiasExport;
 use App\Imports\CuotasImport;
 use App\Http\Traits\traitLog;
 use Maatwebsite\Excel\Facades\Excel;
@@ -116,9 +117,15 @@ class CuotaImportController extends Controller
         $hoy = Carbon::now();
         $mes  = (int)($request->input('mes')  ?: $hoy->month);
         $anio = (int)($request->input('anio') ?: $hoy->year);
+        $tipo = $request->input('tipo', 'regular'); // regular | propias
         $meses = [1=>'Enero',2=>'Febrero',3=>'Marzo',4=>'Abril',5=>'Mayo',6=>'Junio',7=>'Julio',8=>'Agosto',9=>'Septiembre',10=>'Octubre',11=>'Noviembre',12=>'Diciembre'];
 
-        $this->guardarLog(\Session::get('id'), "Descargó plantilla de cuotas {$mes}/{$anio}", 'R');
+        $this->guardarLog(\Session::get('id'), "Descargó plantilla de cuotas ({$tipo}) {$mes}/{$anio}", 'R');
+
+        if ($tipo === 'propias') {
+            $nombre = 'plantilla_cuotas_propias_' . ($meses[$mes] ?? $mes) . '_' . $anio . '.xlsx';
+            return Excel::download(new PlantillaCuotasPropiasExport($mes, $anio), $nombre);
+        }
         $nombre = 'plantilla_cuotas_' . ($meses[$mes] ?? $mes) . '_' . $anio . '.xlsx';
         return Excel::download(new PlantillaCuotasExport($mes, $anio), $nombre);
     }
@@ -129,17 +136,26 @@ class CuotaImportController extends Controller
             'mes'   => 'required|integer|min:1|max:12',
             'anio'  => 'required|integer|min:2000|max:2100',
             'excel' => 'required|file|mimes:xlsx,xls',
+            'tipo'  => 'nullable|in:regular,propias',
         ]);
         if ($validator->fails()) {
             return ['success' => false, 'mensaje' => 'Parámetros inválidos', 'errors' => $validator->errors()];
         }
 
+        $tipo = $request->input('tipo', 'regular');
+
         try {
-            $analisis = $this->procesarArchivo(
-                $request->file('excel'),
-                (int)$request['mes'],
-                (int)$request['anio']
-            );
+            $analisis = $tipo === 'propias'
+                ? $this->procesarArchivoPropias(
+                    $request->file('excel'),
+                    (int)$request['mes'],
+                    (int)$request['anio']
+                )
+                : $this->procesarArchivo(
+                    $request->file('excel'),
+                    (int)$request['mes'],
+                    (int)$request['anio']
+                );
 
             if (!$analisis['ok']) {
                 return ['success' => false, 'analisis' => $analisis];
@@ -452,6 +468,121 @@ class CuotaImportController extends Controller
             'errores_tiendas'    => $erroresTiendas,
             'errores_categorias' => $erroresCategorias,
             'errores_gerentes'   => $erroresGerentes,
+            'cuotas_para_upsert' => $cuotasParaUpsert,
+        ];
+    }
+
+    /**
+     * Procesa el Excel SIMPLE de cuotas para TIENDAS PROPIAS (cadena GLAM/ECLAT).
+     *
+     * Estructura esperada:
+     *   R1: headers (CODIGO | TIENDA | Cuota OLLE ...)
+     *   R2+: una fila por tienda con código en A y cuota OLLE en C
+     *
+     * Solo se procesan tiendas con id_cadena=6 (TIENDAS PROPIAS).
+     */
+    private function procesarArchivoPropias($file, int $mes, int $anio): array
+    {
+        ini_set('memory_limit', '-1');
+        ini_set('max_execution_time', '300');
+
+        try {
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($file->getRealPath());
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($file->getRealPath());
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'errores_globales' => ['Error abriendo el archivo: ' . $e->getMessage()]];
+        }
+
+        $idCategoriaOlle = DB::table('so_categoria_gr')->where('nombre', 'OLLE')->value('id');
+        if (!$idCategoriaOlle) {
+            return ['ok' => false, 'errores_globales' => ['No existe la categoría OLLE en la base de datos.']];
+        }
+
+        // Tiendas propias indexadas por codigo (normalizado sin ceros a la izquierda)
+        $tiendasPropias = DB::table('so_tiendas')
+            ->where('id_cadena', 6)
+            ->get()
+            ->keyBy(fn($t) => ltrim((string)$t->codigo, '0'));
+
+        $sheet = $spreadsheet->getActiveSheet();
+        $hr = $sheet->getHighestRow();
+
+        $filasLeidas = 0;
+        $tiendasOk = 0;
+        $cuotasNuevas = 0;
+        $cuotasASobrescribir = 0;
+        $erroresTiendas = [];
+        $cuotasParaUpsert = [];
+
+        for ($r = 2; $r <= $hr; $r++) {
+            $codigoRaw = trim((string)$sheet->getCell('A' . $r)->getValue());
+            $nombre    = trim((string)$sheet->getCell('B' . $r)->getValue());
+            $cuotaRaw  = $sheet->getCell('C' . $r)->getValue();
+
+            if ($codigoRaw === '' && $nombre === '') continue;
+            $filasLeidas++;
+
+            $codigoNorm = ltrim($codigoRaw, '0');
+            $tBD = $tiendasPropias[$codigoNorm] ?? null;
+
+            if (!$tBD) {
+                $erroresTiendas[] = [
+                    'fila'   => $r,
+                    'codigo' => $codigoRaw,
+                    'tienda' => $nombre,
+                    'motivo' => 'No es tienda propia (id_cadena ≠ 6) o no existe en BD',
+                ];
+                continue;
+            }
+
+            $tiendasOk++;
+
+            // Validar cuota
+            if ($cuotaRaw === null || $cuotaRaw === '') continue; // sin cuota, no hace nada
+            if (!is_numeric($cuotaRaw) || (int)$cuotaRaw <= 0) {
+                $erroresTiendas[] = [
+                    'fila'   => $r,
+                    'codigo' => $codigoRaw,
+                    'tienda' => $nombre,
+                    'motivo' => "Cuota inválida: '{$cuotaRaw}' (debe ser entero positivo)",
+                ];
+                continue;
+            }
+
+            $existente = DB::table('so_cuota_tienda')
+                ->where('id_tienda', $tBD->id)
+                ->where('id_categoria_gr', $idCategoriaOlle)
+                ->where('mes', $mes)
+                ->where('anio', $anio)
+                ->exists();
+
+            if ($existente) $cuotasASobrescribir++; else $cuotasNuevas++;
+
+            $cuotasParaUpsert[] = [
+                'id_tienda'       => $tBD->id,
+                'id_categoria_gr' => $idCategoriaOlle,
+                'cuota_und'       => (int)$cuotaRaw,
+            ];
+        }
+
+        $ok = empty($erroresTiendas);
+
+        return [
+            'ok'              => $ok,
+            'tipo'            => 'propias',
+            'resumen'         => [
+                'filas_leidas'          => $filasLeidas,
+                'tiendas_ok'            => $tiendasOk,
+                'cuotas_nuevas'         => $cuotasNuevas,
+                'cuotas_a_sobrescribir' => $cuotasASobrescribir,
+                'categorias_detectadas' => ['OLLE'],
+            ],
+            'hojas_procesadas'   => [['hoja' => $sheet->getTitle(), 'tiendas' => $tiendasOk, 'categorias' => ['OLLE']]],
+            'hojas_omitidas'     => [],
+            'errores_tiendas'    => $erroresTiendas,
+            'errores_categorias' => [],
+            'errores_gerentes'   => [],
             'cuotas_para_upsert' => $cuotasParaUpsert,
         ];
     }

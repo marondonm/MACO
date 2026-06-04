@@ -29,9 +29,9 @@
             @csrf
             <div class="row">
                 <div class="form-group col-md-6">
-                    <label for="tienda"><strong>Archivos de la tienda (PDF / Excel)</strong></label>
-                    <input type="file" name="tienda[]" id="tienda" multiple accept=".pdf,.xlsx,.xls" class="form-control-file" required>
-                    <small class="text-muted">Puede subir varios a la vez (ej: ventas Clinique + Olle + Fragancias).</small>
+                    <label for="tienda"><strong>Archivos de la tienda (PDF / Excel / Imagen)</strong></label>
+                    <input type="file" name="tienda[]" id="tienda" multiple accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png" class="form-control-file" required>
+                    <small class="text-muted">Puede subir varios a la vez (PDF, Excel, JPG, PNG). El sistema usa OCR automáticamente con imágenes y PDFs escaneados.</small>
                 </div>
                 <div class="form-group col-md-6">
                     <label for="excel"><strong>Excels SellOut de las consultoras</strong></label>
@@ -213,7 +213,7 @@
         html += '<strong>🏪 Solo en la TIENDA (consultora no los reportó) (' + items.length + ')</strong> ';
         html += '<small>Si visualmente reconoce el producto en la lista de consultora, selecciónelo y asocie con un clic.</small></div>';
         html += '<div class="card-body p-0"><table class="table table-sm table-bordered table-hover mb-0"><thead class="thead-dark"><tr>';
-        html += '<th>Código</th><th>Cód. alt.</th><th>Producto</th><th>Und</th><th style="min-width:300px;">Producto en BD + Match manual</th>';
+        html += '<th>Código</th><th>Cód. alt.</th><th>Producto</th><th>Und</th><th>Archivo(s)</th><th style="min-width:300px;">Producto en BD + Match manual</th>';
         html += '</tr></thead><tbody>';
 
         items.forEach(function(it, idx) {
@@ -224,17 +224,21 @@
             } else {
                 bdHtml = '<em class="text-muted small">No encontrado por nombre en BD</em>';
             }
-            // Bloque de match manual: dropdown + botón
             bdHtml += '<div class="mt-2 pt-2 border-top">';
             bdHtml += '<select class="form-control form-control-sm sel-manual mb-1" data-idx="' + idx + '">' + opts + '</select>';
             bdHtml += '<button class="btn btn-xs btn-outline-warning btn-asociar-manual" data-codtienda="' + it.cod_barra + '" data-idx="' + idx + '">📌 Asociar este código de tienda al producto seleccionado</button>';
             bdHtml += '</div>';
+
+            var archivosHtml = (it.archivos || []).map(function(a) {
+                return '<small class="badge badge-light border" title="' + a + '">' + a.replace(/\.(pdf|xlsx?|jpe?g|png)$/i, '') + '</small>';
+            }).join(' ');
 
             html += '<tr>';
             html += '<td>' + it.cod_barra + '</td>';
             html += '<td>' + (it.cod_barra_alt || '-') + '</td>';
             html += '<td>' + it.descripcion + '</td>';
             html += '<td class="text-right">' + it.cantidad + '</td>';
+            html += '<td style="max-width:200px;font-size:11px;">' + archivosHtml + '</td>';
             html += '<td>' + bdHtml + '</td>';
             html += '</tr>';
         });
@@ -245,11 +249,15 @@
     function renderSoloConsultora(items) {
         return renderTabla(
             '👤 Solo en la CONSULTORA (tienda no los reportó)', items, 'info',
-            ['Código', 'Producto', 'Unidades'],
+            ['Código', 'Producto', 'Unidades', 'Archivo(s)'],
             function(it) {
+                var archivosHtml = (it.archivos || []).map(function(a) {
+                    return '<small class="badge badge-light border" title="' + a + '">' + a.replace(/\.(pdf|xlsx?|jpe?g|png)$/i, '') + '</small>';
+                }).join(' ');
                 return '<td>' + it.cod_barra + '</td>' +
                        '<td>' + it.descripcion + '</td>' +
-                       '<td class="text-right">' + it.cantidad + '</td>';
+                       '<td class="text-right">' + it.cantidad + '</td>' +
+                       '<td style="max-width:200px;font-size:11px;">' + archivosHtml + '</td>';
             }
         );
     }
