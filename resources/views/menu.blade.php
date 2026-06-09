@@ -106,6 +106,10 @@
                                     Configurar
                                 </a>
                                 <div class="dropdown-menu " aria-labelledby="userDropdown">
+                                    <a class="dropdown-item small" href="{{url('cadenas')}}">
+                                        <i class="fas fa-link"></i>
+                                        Cadenas
+                                    </a>
                                     <a class="dropdown-item small" href="{{url('marcas')}}">
                                         <i class="fas fa-bookmark"></i>
                                         Marcas

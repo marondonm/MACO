@@ -133,6 +133,11 @@ Route::get('listmarcas','MarcasController@solistar');
 Route::post('marcasdel','MarcasController@soeliminar');
 Route::post('marcasadd','MarcasController@soguardar');
 
+Route::get('cadenas',    'CadenaController@index');
+Route::get('listcadena', 'CadenaController@listar');
+Route::post('cadenaadd', 'CadenaController@guardar');
+Route::post('cadenadel', 'CadenaController@eliminar');
+
 Route::get('linea','LineaController@linea');
 Route::get('listlinea','LineaController@listar');
 Route::post('lineadel','LineaController@eliminar');
