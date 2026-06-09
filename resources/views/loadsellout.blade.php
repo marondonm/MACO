@@ -75,13 +75,52 @@
             </div>
             
             <div class="form-group">
-                <label for="excel"><strong>Archivos Excel:</strong></label>
-                <input id="excel" name="excel[]" type="file" required="required" multiple>
+                <label><strong>Archivos Excel:</strong></label>
+                <div id="dropZone" class="drop-zone">
+                    <div class="text-center py-4">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-secondary mb-2"></i>
+                        <p class="mb-1"><strong>Arrastre y suelte aquí los archivos …</strong></p>
+                        <p class="mb-2 text-muted small">o</p>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnExaminar">
+                            <i class="fas fa-folder-open"></i> Examinar …
+                        </button>
+                        <input id="excel" name="excel[]" type="file" multiple accept=".xlsx,.xls" style="display:none;">
+                    </div>
+                </div>
+                <small class="form-text text-muted mt-2">
+                    Puede arrastrar archivos varias veces desde diferentes carpetas. Cada nueva selección se <strong>agrega</strong> a la lista (no reemplaza). Use la <strong>X</strong> roja para quitar archivos individuales.
+                </small>
+                <div id="listaArchivos" class="mt-3"></div>
             </div>
-            
-            <br>
-            <button type="submit" value="Enviar" class="btn btn-success" id="enviar" >
-                <i class="fas fa-paper-plane"></i> Enviar
+
+            <style>
+                .drop-zone {
+                    border: 2px dashed #adb5bd;
+                    border-radius: 8px;
+                    background-color: #f8f9fa;
+                    transition: all 0.2s ease;
+                    cursor: pointer;
+                }
+                .drop-zone:hover {
+                    background-color: #e9ecef;
+                    border-color: #6c757d;
+                }
+                .drop-zone.drag-over {
+                    background-color: #d1ecf1;
+                    border-color: #17a2b8;
+                    border-style: solid;
+                }
+                .drop-zone.drag-over i,
+                .drop-zone.drag-over p {
+                    color: #17a2b8 !important;
+                }
+            </style>
+
+            <button type="submit" value="Enviar" class="btn btn-success" id="enviar" disabled>
+                <i class="fas fa-paper-plane"></i> Enviar <span id="enviarCont"></span>
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="limpiarTodos">
+                <i class="fas fa-trash"></i> Limpiar archivos
             </button>
         </form>
     </div>
@@ -139,36 +178,150 @@
             $('#u_show_doc').hide();
         });
 
-        $('#excel').fileinput({
-            theme: 'fas',
-            language: 'es',
-            showUpload: false,
-            allowedFileExtensions: ['xlsx'],
-            preferIconicPreview: true,
-            previewFileIconSettings: {
-                'xls': '<i class="fas fa-file-excel text-success"></i>'    
-            },
-            previewFileExtSettings: {
-                'xls': function(ext) {
-                    return ext.match(/(xls|xlsx)$/i);
+        // ───── Persistir la fecha en sessionStorage ─────
+        // Se mantiene mientras la pestaña esté abierta, se restaura después de cada carga
+        var fechaGuardada = sessionStorage.getItem('selloutFechaCorte');
+        if (fechaGuardada) {
+            $('#fecha_corte').val(fechaGuardada);
+        }
+        $('#fecha_corte').on('change', function() {
+            sessionStorage.setItem('selloutFechaCorte', this.value);
+        });
+
+        // ───── Acumular archivos de varias selecciones ─────
+        var archivosAcumulados = [];
+
+        function refrescarLista() {
+            // Actualizar el input.files con todos los acumulados (para que el form los mande)
+            var dt = new DataTransfer();
+            archivosAcumulados.forEach(function(f) { dt.items.add(f); });
+            document.getElementById('excel').files = dt.files;
+
+            // Actualizar contador del botón Enviar
+            $('#enviarCont').text(archivosAcumulados.length > 0 ? '(' + archivosAcumulados.length + ')' : '');
+            $('#enviar').prop('disabled', archivosAcumulados.length === 0);
+
+            // Actualizar lista visual
+            var $lista = $('#listaArchivos');
+            if (archivosAcumulados.length === 0) {
+                $lista.html('<small class="text-muted"><em>No hay archivos seleccionados aún.</em></small>');
+                return;
+            }
+            var html = '<div class="card border-light"><div class="card-body p-2">';
+            html += '<div class="d-flex justify-content-between mb-2"><strong><i class="fas fa-folder-open text-warning"></i> ' + archivosAcumulados.length + ' archivo(s) listo(s) para enviar</strong></div>';
+            html += '<ul class="list-group list-group-flush" style="max-height: 250px; overflow-y: auto;">';
+            archivosAcumulados.forEach(function(f, idx) {
+                var kb = Math.round(f.size / 1024);
+                html += '<li class="list-group-item d-flex justify-content-between align-items-center py-1 px-2" style="font-size: 13px;">' +
+                        '<span><i class="fas fa-file-excel text-success mr-1"></i> ' + escapeHtml(f.name) + ' <small class="text-muted">(' + kb + ' KB)</small></span>' +
+                        '<button type="button" class="btn btn-sm btn-link text-danger p-0 btn-quitar" data-idx="' + idx + '" title="Quitar"><i class="fas fa-times"></i></button>' +
+                        '</li>';
+            });
+            html += '</ul></div></div>';
+            $lista.html(html);
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, function(c) {
+                return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+            });
+        }
+
+        // Función común para agregar archivos a la lista (desde input o drag&drop)
+        function agregarArchivos(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            var agregados = 0;
+            Array.from(fileList).forEach(function(file) {
+                // Solo aceptar .xlsx / .xls
+                var ext = file.name.toLowerCase().split('.').pop();
+                if (ext !== 'xlsx' && ext !== 'xls') return;
+                // Evitar duplicados por nombre + tamaño
+                var existe = archivosAcumulados.find(function(a) {
+                    return a.name === file.name && a.size === file.size;
+                });
+                if (!existe) {
+                    archivosAcumulados.push(file);
+                    agregados++;
                 }
+            });
+            refrescarLista();
+            return agregados;
+        }
+
+        // Click en "Examinar" o en cualquier parte del drop zone → abre file picker
+        $('#btnExaminar, #dropZone').on('click', function(e) {
+            // Si el click viene del botón Examinar, no propagar al dropZone
+            if (e.target.id !== 'excel') {
+                document.getElementById('excel').click();
             }
         });
 
-        $('#sellout').submit(function( event ) {
-            var fileInput = $.trim($('#excel').val());
-            var fechaCorte = $.trim($('#fecha_corte').val());
-            
-            if (!fileInput || fileInput == '' || !fechaCorte || fechaCorte == '') 
-            {
-                event.preventDefault();
-                if(!fechaCorte || fechaCorte == '') {
-                    alert('Debe seleccionar la fecha del corte');
-                    $('#fecha_corte').focus();
+        // Input file (cuando seleccionan archivos via Examinar)
+        $('#excel').on('change', function() {
+            agregarArchivos(this.files);
+            // Resetear el input para permitir re-seleccionar mismos archivos si los quitaron
+            this.value = '';
+        });
+
+        // ───── Drag & Drop ─────
+        var dropZone = document.getElementById('dropZone');
+
+        // Prevenir comportamiento por defecto del navegador (abrir archivos)
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(ev) {
+            dropZone.addEventListener(ev, function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        dropZone.addEventListener('dragenter', function() { dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragover',  function() { dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', function() { dropZone.classList.remove('drag-over'); });
+        dropZone.addEventListener('drop', function(e) {
+            dropZone.classList.remove('drag-over');
+            agregarArchivos(e.dataTransfer.files);
+        });
+
+        // También prevenir que el navegador abra archivos si se sueltan FUERA del drop zone
+        ['dragover', 'drop'].forEach(function(ev) {
+            window.addEventListener(ev, function(e) {
+                if (!dropZone.contains(e.target)) {
+                    e.preventDefault();
+                    e.stopPropagation();
                 }
-                return;                
+            });
+        });
+
+        // Quitar un archivo individual
+        $(document).on('click', '.btn-quitar', function() {
+            var idx = parseInt($(this).data('idx'), 10);
+            archivosAcumulados.splice(idx, 1);
+            refrescarLista();
+        });
+
+        // Limpiar todos los archivos
+        $('#limpiarTodos').click(function() {
+            archivosAcumulados = [];
+            refrescarLista();
+        });
+
+        // Inicializar lista vacía
+        refrescarLista();
+
+        $('#sellout').submit(function(event) {
+            var fechaCorte = $.trim($('#fecha_corte').val());
+            if (!fechaCorte) {
+                event.preventDefault();
+                alert('Debe seleccionar la fecha del corte');
+                $('#fecha_corte').focus();
+                return;
             }
-            $('#enviar').attr('disabled',true);   
+            if (archivosAcumulados.length === 0) {
+                event.preventDefault();
+                alert('Debe seleccionar al menos un archivo Excel');
+                return;
+            }
+            $('#enviar').attr('disabled', true);
             $('#espera').modal({backdrop: 'static', keyboard: false});
             $('#espera').modal('show');
         });

@@ -731,16 +731,19 @@ class SellOutController extends Controller
         }
         catch (Exception $e)
         {
-            $res=[
-                "Mensaje" => "Datos Faltantes en la Base de Datos",
-                "Datos" => $dat,
-                'Exception' => [
-                                'Info' => $e->getMessage(),
-                                'file' => $e->getFile(),
-                                'line' => $e->getLine()
-                            ]
-            ];
-            dd($res);
+            // Construir mensaje claro con el producto problemático y la razón.
+            // Se relanza para que el catch externo lo registre en $msg_e y siga con los demás archivos.
+            $codigo = trim((string)($dat['cod_solomon'] ?? '')) ?: trim((string)($dat['cod_barra'] ?? '')) ?: '(sin código)';
+            $producto = trim((string)($dat['producto'] ?? '(sin nombre)'));
+            $marca = trim((string)($dat['marca'] ?? ''));
+            $linea = trim((string)($dat['linea'] ?? ''));
+
+            $detalle = "No se pudo crear/encontrar producto [{$codigo}] '{$producto}'";
+            if ($marca !== '') $detalle .= " - Marca: {$marca}";
+            if ($linea !== '') $detalle .= " / Línea: {$linea}";
+            $detalle .= ". Causa: " . $e->getMessage();
+
+            throw new \Exception($detalle);
         }
     }
 
